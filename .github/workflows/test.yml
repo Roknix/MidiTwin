@@ -3,9 +3,13 @@ name: Test and build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Create a release draft with the Windows download
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,12 +18,17 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+      - id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npx install-electron
       - run: npm test
@@ -41,21 +50,21 @@ jobs:
           "Window title: $($p.MainWindowTitle)"
           Stop-Process -Id $p.Id
       - name: Create ZIP
-        if: startsWith(github.ref, 'refs/tags/')
+        if: inputs.release
         shell: pwsh
         run: |
           Rename-Item dist/MidiTwin-win32-x64 MidiTwin
           Compress-Archive dist/MidiTwin MidiTwin-win-x64.zip
       - uses: actions/upload-artifact@v7
-        if: startsWith(github.ref, 'refs/tags/')
+        if: inputs.release
         with:
           name: release
           path: MidiTwin-win-x64.zip
           retention-days: 3
 
-  # Tags create a draft, it is published by hand after a last check
+  # Creates a draft, it is published by hand after a last check. Publishing creates the tag.
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: inputs.release
     needs: windows
     runs-on: ubuntu-latest
     permissions:
@@ -64,6 +73,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release
-      - run: gh release create "$GITHUB_REF_NAME" MidiTwin-win-x64.zip --repo "$GITHUB_REPOSITORY" --draft --title "MidiTwin $GITHUB_REF_NAME" --generate-notes
+      - run: gh release create "v$VERSION" MidiTwin-win-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "MidiTwin $VERSION" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.windows.outputs.version }}
