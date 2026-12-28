@@ -1,0 +1,16 @@
+{
+  "name": "midihum-dev",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Turns one MIDI performance into believable second takes",
+  "scripts": {
+    "start": "electron app",
+    "test": "node test/engine.js && node test/session.js",
+    "test:ui": "electron test/ui.js",
+    "build:win": "node scripts/build-win.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

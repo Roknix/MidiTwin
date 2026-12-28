@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+*.zip
+*.log
+test/output/
+
+# Music material is never part of the repository
+*.mid
+*.midi
+*.cpr
+*.bak
+*.wav
+*.mp3
+*.flac
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+.claude/
+CLAUDE.local.md
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

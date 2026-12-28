@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'">
+<title>MidiHum</title>
+<style>
+:root{color-scheme:dark;--bg:#12141a;--panel:#1a1d26;--raise:#242936;--line:#2f3544;--text:#e8eaf0;--dim:#959db0;--blue:#73b8ff;--orange:#f0a546}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font:13.5px/1.4 "Segoe UI",sans-serif;background:var(--bg);color:var(--text);margin:0;height:100vh;display:grid;grid-template-columns:296px 1fr;user-select:none}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#56607a}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.link{background:none;border:0;padding:0;color:var(--blue)}.dim{color:var(--dim)}small{font-size:12px}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panel{flex:1;overflow-y:auto;padding:14px 14px 6px}
+#foot{padding:10px 14px 14px;border-top:1px solid var(--line);display:flex;gap:8px}
+#go{flex:1;background:#2b64a8;border-color:#4d8fd8;font-weight:600;padding:9px}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 7px;font-weight:600}.head small{font-weight:400}
+#presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#presets button{padding:9px 4px}
+.on{background:#24456d!important;border-color:var(--blue)!important}
+#mine{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#mine div{display:flex;gap:4px}#mine div button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saveBox{margin-top:8px}#presetName{width:100%}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{flex:1;background:none;border:1px solid transparent;padding:5px 6px;white-space:nowrap}
+section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.sw{display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:600}.sw.sub{font-weight:400;margin:7px 0}
+.sw input{appearance:none;width:32px;height:18px;border-radius:9px;background:#3a4152;margin:0;position:relative;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#c5cad6;transition:left .12s}
+.sw input:checked{background:#2f7fd6}.sw input:checked::after{left:16px;background:#fff}
+.sl{margin-top:9px}.sl .cap{display:flex;justify-content:space-between}.sl input{width:100%;margin:3px 0 0;accent-color:var(--blue);display:block}
+details{margin-top:9px}summary{cursor:pointer;color:var(--dim)}summary i{font-style:normal;color:var(--orange);margin-left:6px}
+details .sl:last-child{margin-bottom:4px}
+.off{opacity:.38}.off *{cursor:not-allowed!important}
+.field{display:grid;grid-template-columns:1fr 70px 52px;gap:8px;align-items:center;margin-top:8px}
+input[type=number],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;min-width:0}
+main{display:flex;flex-direction:column;gap:12px;padding:14px;min-width:0;min-height:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+#files{display:flex;gap:6px;flex-wrap:wrap;min-width:0}#files button{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msg{background:#3a2a1a;border:1px solid #7a5526;border-radius:8px;padding:8px 12px}
+#empty{flex:1;border:2px dashed #465069;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#empty img{width:84px}#empty b{font-size:20px}#empty span{max-width:430px;color:var(--dim)}
+body.over #empty,body.over #work{outline:2px solid var(--blue);outline-offset:4px;border-radius:14px}
+#work{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:grab;min-width:0}
+.card:hover{border-color:#56607a}.card canvas{width:100%;height:52px;display:block;margin:4px 0}
+.card .cap{display:flex;justify-content:space-between;gap:6px;font-weight:600}.card small{color:var(--dim);font-weight:400;white-space:nowrap}
+#play{min-width:104px;font-weight:600}
+#view{flex:1;overflow-x:auto;overflow-y:hidden;background:#0d0f14;border:1px solid var(--line);border-radius:10px;min-height:170px;position:relative}
+#cv{display:block}#head{position:absolute;top:0;bottom:0;width:1px;background:#fff;pointer-events:none}
+.key::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+#tip{position:fixed;max-width:280px;background:#0a0c10;border:1px solid #56607a;border-radius:7px;padding:7px 10px;font-size:12.5px;pointer-events:none;z-index:9}
+@media(max-width:1080px){.card small{display:none}}
+@media(max-width:1000px){body{grid-template-columns:270px 1fr}.row{gap:6px}}
+@media(max-height:760px){#view{min-height:120px}main{gap:8px}#work{gap:8px}.card canvas{height:40px}}
+.card .cap span{white-space:nowrap}.card small{overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+<aside>
+  <div id="panel">
+    <div class="head"><span data-t="preset"></span><small id="adjusted" class="dim"><span data-t="adjusted"></span> · <button class="link" id="reset" data-t="reset"></button></small></div>
+    <div id="presets"></div>
+    <div id="mine"></div>
+    <div id="saveBox"><button class="link" id="saveAs" data-t="saveAs"></button><input type="text" id="presetName" maxlength="40" hidden></div>
+
+    <section data-needs="any"><div class="head" data-t="strength"></div><div class="seg" id="strength"></div></section>
+
+    <section><label class="sw"><input type="checkbox" id="varyCC"><span data-t="curves"></span><small class="dim" data-t="curvesSub"></small></label>
+      <div data-slider="curveAmount"></div>
+      <details id="dCurves"><summary><span data-t="details"></span><i data-t="changed" hidden></i></summary>
+        <div data-slider="onset"></div><div data-slider="rise"></div><div data-slider="range"></div><div data-slider="level"></div></details></section>
+
+    <section><label class="sw"><input type="checkbox" id="varyNotes"><span data-t="timing"></span><small class="dim" data-t="timingSub"></small></label>
+      <div data-slider="noteAmount"></div>
+      <details id="dNotes"><summary><span data-t="details"></span><i data-t="changed" hidden></i></summary><div data-slider="noteOnset"></div></details></section>
+
+    <section><div class="head" data-t="breathing" style="margin-bottom:2px"></div>
+      <label class="sw sub" data-needs="cc" data-hint="hintSway"><input type="checkbox" id="sway"><span data-t="sway"></span></label>
+      <div id="swayBox"><div data-slider="swayAmount"></div></div>
+      <label class="sw sub" data-hint="hintBreaths"><input type="checkbox" id="breaths"><span data-t="breaths"></span></label></section>
+
+    <section><details id="dFile" style="margin-top:0"><summary data-t="file"></summary>
+      <div class="field" data-hint="hintKs"><span data-t="ksBelow"></span><input type="number" id="keyswitchBelow" min="0" max="127"><small class="dim" id="belowName"></small></div>
+      <div class="field" data-hint="hintKs"><span data-t="ksAbove"></span><input type="number" id="keyswitchAbove" min="0" max="127"><small class="dim" id="aboveName"></small></div>
+      <small class="dim" id="ksFound"></small>
+      <div class="field" data-needs="bpm"><span data-t="bpm"></span><input type="number" id="bpm" min="20" max="300"><small class="dim">BPM</small></div>
+      <div class="field"><span data-t="seed"></span><input type="number" id="seed" min="1" max="999999" value="1" style="grid-column:span 2"></div></details></section>
+  </div>
+  <div id="foot"><button id="back" disabled>←</button><button id="go" data-t="generate" disabled></button></div>
+</aside>
+<main>
+  <div class="row"><div id="files"></div><button class="link" id="replace" data-t="replace" hidden></button><span class="grow"></span>
+    <select id="lang" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option></select></div>
+  <div id="msg" hidden></div>
+  <div id="empty"><img src="icon.png" alt="" draggable="false"><b data-t="drop"></b><span data-t="dropSub"></span><button id="browse" data-t="browse"></button></div>
+  <div id="work" hidden>
+    <div id="cards"></div>
+    <div class="row"><button id="play" data-hint="hintPlay"></button><div class="seg" id="mode"></div>
+      <label id="allBox"><input type="checkbox" id="allFiles"> <span data-t="allFiles"></span></label><span class="grow"></span>
+      <small class="key" style="--c:var(--orange)" data-t="original"></small><small class="key" style="--c:var(--blue)" data-t="variant"></small>
+      <small class="dim" data-t="zoom"></small><input type="range" id="zoom" min="1" max="12" step="0.5" value="1" style="width:100px;accent-color:var(--blue)"></div>
+    <div id="view"><canvas id="cv"></canvas><div id="head" hidden></div></div>
+  </div>
+  <input type="file" id="picker" accept=".mid,.midi" multiple hidden>
+</main>
+<div id="tip" hidden></div>
+<script src="i18n.js"></script><script src="synth.js"></script><script src="renderer.js"></script>
+</body></html>

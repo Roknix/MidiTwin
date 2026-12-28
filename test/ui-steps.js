@@ -1,0 +1,36 @@
+// Runs inside the app window (started by ui.js) and clicks through the interface
+async function selfTest(paths, language, shot) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+  const cc = () => JSON.stringify(data[0].variants[0].cc), preset = (i) => $('presets').children[i].click();
+  Object.assign(S, START); active = 'semi'; $('dCurves').open = false; afterChange();
+  if (shot === 'empty') { setLanguage(language); return bad; }
+  await load(paths); ok(files.length === paths.length, 'load');
+  preset(1); $('strength').children[1].click(); await wait(300);
+  const first = cc();
+  ok($('adjusted').style.visibility === 'hidden', 'fresh preset');
+  $('rise').value = -0.8; $('rise').oninput(); await wait(300);
+  ok(cc() !== first, 'slider has effect'); ok($('adjusted').style.visibility === 'visible', 'marked as adjusted'); ok(!$('dCurves').querySelector('i').hidden, 'details marker');
+  $('reset').click(); await wait(300); ok(cc() === first, 'reset');
+  const s0 = seed(); $('go').click(); await wait(300); ok(cc() !== first, 'new variations'); $('back').click(); await wait(300); ok(cc() === first && seed() === s0, 'back');
+  $('rise').value = 0.6; $('rise').oninput(); await wait(250); const own = cc();
+  $('saveAs').click(); $('presetName').value = 'Test'; $('presetName').onkeydown({ key: 'Enter' }); ok(active === 'my:Test' && !isAdjusted(), 'save preset');
+  preset(0); await wait(250); choosePreset('my:Test'); await wait(250); ok(cc() === own, 'user preset');
+  $('mine').querySelector('div').lastChild.click(); ok(!Object.keys(mine()).includes('Test'), 'delete preset');
+  preset(4); await wait(250); ok(S.breaths, 'winds'); preset(1); await wait(250);
+  $('varyNotes').click(); await wait(250); ok(JSON.stringify(data[0].variants[0].notes) === JSON.stringify(data[0].original.notes), 'notes locked'); ok($('noteAmount').disabled, 'greyed out');
+  mode = 'both'; toggle(); await wait(900); const p1 = synth.position(); ok(p1 > 0.4 && p1 < 1.5, 'position ' + p1);
+  $('mode').children[1].click(); await wait(200); const p2 = synth.position(); ok(p2 >= p1 && p2 < p1 + 0.8, 'seamless ' + p1 + ' ' + p2);
+  $('cards').children[2].click(); $('level').value = 0.5; $('level').oninput(); await wait(400); ok(playing && synth.position() > p2, 'slider during playback');
+  toggle(); ok(!playing && synth.position() === null, 'stop');
+  startPlay(geo.len - 0.3); await wait(1600); ok(!playing, 'end of playback');
+  await load([]); ok(files.length === paths.length, 'empty load keeps files');
+  $('mode').children[2].click(); $('varyNotes').click(); preset(1); await wait(250);
+  setLanguage(language);
+  for (const e of document.querySelectorAll('[data-t],[data-hint]')) for (const k of [e.dataset.t, e.dataset.hint]) if (k) ok(k in TEXT.en && k in TEXT.de, 'text ' + k);
+  for (const k of new Set([...Object.keys(TEXT.en), ...Object.keys(TEXT.de)])) ok(k in TEXT.en && k in TEXT.de, 'translation ' + k);
+  if (shot === 'detail') { $('dCurves').open = true; $('strength').children[2].click(); $('rise').value = -0.5; $('rise').oninput(); $('varyNotes').click(); await wait(300); $('noteAmount').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 120, clientY: $('noteAmount').getBoundingClientRect().top })); }
+  await wait(200);
+  ok(document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight, 'overflow');
+  for (const b of document.querySelectorAll('#presets button,.seg button,.card .cap')) ok(b.scrollWidth <= b.clientWidth + 1, 'text too wide: ' + b.textContent);
+  return bad;
+}
