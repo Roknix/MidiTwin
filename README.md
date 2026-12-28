@@ -1,12 +1,12 @@
 <img src="app/icon.png" width="72" alt="">
 
-# MidiHum
+# MidiTwin
 
 Turns one MIDI performance into believable second takes.
 
-Doubling a line, for example an octave higher or on a second library, often sounds stiff because both tracks share exactly the same modulation and expression curves. MidiHum reads the MIDI part and creates variations that keep the phrasing of the original but breathe a little differently, as if another player had performed it.
+Doubling a line, for example an octave higher or on a second library, often sounds stiff because both tracks share exactly the same modulation and expression curves. MidiTwin reads the MIDI part and creates variations that keep the phrasing of the original but breathe a little differently, as if another player had performed it.
 
-![MidiHum main window](docs/screenshot.png)
+![MidiTwin main window](docs/screenshot.png)
 
 ## Features
 
@@ -22,12 +22,18 @@ Doubling a line, for example an octave higher or on a second library, often soun
 - English and German interface
 - Works offline and never changes your original files
 
+## Download
+
+Get the latest `MidiTwin-win-x64.zip` from the [releases page](../../releases), extract the whole folder and start `MidiTwin.exe`. Nothing has to be installed.
+
+The app is not code-signed, so Windows SmartScreen may warn you on the first start. Choose **More info** and **Run anyway** if you downloaded it from this repository, or build it yourself as described below.
+
 ## Usage
 
-MidiHum was made with Cubase on Windows in mind, but works with standard MIDI files in general.
+MidiTwin was made with Cubase on Windows in mind, but works with standard MIDI files in general.
 
 1. Drag a MIDI part from the project window into an Explorer folder. This creates a `.mid` file.
-2. Drop the file into MidiHum.
+2. Drop the file into MidiTwin.
 3. Pick a preset and a strength, then compare the variations with **Play**.
 4. Drag the variation you like onto the track in your DAW.
 
@@ -44,7 +50,7 @@ npm install
 npm start            # run the app
 npm test             # MIDI engine and file handling
 npm run test:ui      # clicks through the interface, screenshots go to test/output
-npm run build:win    # creates dist/MidiHum-win32-x64
+npm run build:win    # creates dist/MidiTwin-win32-x64
 ```
 
 | File | Purpose |
@@ -59,6 +65,20 @@ npm run build:win    # creates dist/MidiHum-win32-x64
 
 ## Status
 
-Early version. The amounts behind presets and strengths are estimates that are still being tuned by ear. The preview synth ignores the sustain pedal and pitch bend.
+Early version, made for Windows 10 and 11 (64 bit). The amounts behind presets and strengths are estimates that are still being tuned by ear, so feedback from real productions is very welcome. The preview synth ignores the sustain pedal and pitch bend.
 
-MidiHum is not affiliated with Steinberg. Cubase is a trademark of Steinberg Media Technologies GmbH.
+## Contributing
+
+Bug reports, ideas and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## How this was made
+
+The idea, the requirements and the musical decisions come from a musician. Most of the code was written with the help of an AI assistant (Claude) and is covered by automated tests.
+
+## License
+
+Copyright (C) 2026 Roknix and contributors
+
+MidiTwin is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, change and share it. If you distribute a modified version, you have to make its source code available under the same license. The music you create with MidiTwin is yours and is not affected by this.
+
+MidiTwin is not affiliated with Steinberg. Cubase is a trademark of Steinberg Media Technologies GmbH.

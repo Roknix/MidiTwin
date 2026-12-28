@@ -1,1 +1,10 @@
-{ "name": "midihum", "productName": "MidiHum", "version": "1.3.0", "description": "Turns one MIDI performance into believable second takes", "main": "main.js", "private": true }
+{
+  "name": "miditwin",
+  "productName": "MidiTwin",
+  "version": "1.3.1",
+  "description": "Turns one MIDI performance into believable second takes",
+  "main": "main.js",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "author": "Roknix and contributors"
+}

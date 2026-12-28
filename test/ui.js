@@ -3,8 +3,8 @@ const { app } = require('electron');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { writeDemo } = require('./demo');
 
-app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'midihum-ui-')));
-const files = writeDemo(fs.mkdtempSync(path.join(os.tmpdir(), 'midihum-demo-')));
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'miditwin-ui-')));
+const files = writeDemo(fs.mkdtempSync(path.join(os.tmpdir(), 'miditwin-demo-')));
 const steps = fs.readFileSync(path.join(__dirname, 'ui-steps.js'), 'utf8');
 const out = path.join(__dirname, 'output');
 const runs = [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['velocity', 'en', 1220, 820], ['small', 'de', 900, 640]];

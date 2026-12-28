@@ -1,0 +1,20 @@
+# Changelog
+
+## 1.3.1
+
+- Renamed the project to MidiTwin
+- Released under the GNU General Public License, version 3 or later
+
+## 1.3.0
+
+- Optional velocity variation: notes drift together, accents are kept, legato notes are left out by default
+- Controllers to vary can be selected, CC2 is varied by default as well
+
+## 1.2.0
+
+- New interface in three levels: preset, amount, details
+- Variations can be dragged out directly and compared without restarting playback
+
+## Earlier versions
+
+- Curves vary swell by swell, optional orchestral swells and wind breaths, English and German interface

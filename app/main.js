@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, nativeImage, Menu } = require('electron');
 const path = require('path'), os = require('os');
 const { createSession } = require('./session');
-const session = createSession(path.join(os.tmpdir(), 'midihum'));
+const session = createSession(path.join(os.tmpdir(), 'miditwin'));
 
 ipcMain.handle('load', (_e, paths) => session.load(paths));
 ipcMain.handle('generate', (_e, opt, seed) => {
@@ -13,7 +13,7 @@ ipcMain.on('drag', (e, i, v) => {
   if (file) e.sender.startDrag({ file, icon: nativeImage.createFromPath(path.join(__dirname, 'drag.png')) });
 });
 
-app.setAppUserModelId('midihum');
+app.setAppUserModelId('miditwin');
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include preset, strength, changed sliders and the variation number (under "Keyswitches & tempo").
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MidiTwin version
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Windows version, DAW and sample library
+  - type: textarea
+    id: file
+    attributes:
+      label: MIDI file
+      description: Optional but very helpful. GitHub accepts .mid files as a ZIP. Issues are public, so only attach music you are allowed to publish.
