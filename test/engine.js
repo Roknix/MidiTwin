@@ -189,3 +189,27 @@ console.log('ok curves');
   assert.deepStrictEqual(get(std, 1), get(sel, 1), 'selecting other CCs changes CC1');
   console.log('ok velocity and CC selection');
 }
+// Unevenness: more for amateurs than for pros, new spots instead of copied tremble, never moves anything
+{
+  const r = rng(5), ev = [on(0, 60), off(15360, 60)];
+  let j = 0;
+  for (let q = 0; q < 15360; q += 20) { j = j * 0.8 + (r() * 2 - 1) * 1.5; ev.push(cc(q, 1, Math.round(35 + 60 * Math.sin((Math.PI * (q % 3840)) / 3840) ** 2 + j))); }
+  ev.sort((a, b) => a.tick - b.tick);
+  const L = { format: 0, ppq: 480, tracks: [ev] }, get = (z) => line(z).map((e) => e.data[1]);
+  const fine = (a) => a.map((v, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 12); k <= Math.min(a.length - 1, i + 12); k++) { s += a[k]; n++; } return v - s / n; });
+  const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), copied = (a, b) => { let m = -1; for (let q = -10; q <= 10; q++) { const x = a.slice(20, -20), y = b.slice(20 + q, b.length - 20 + q); m = Math.max(m, dot(x, y) / Math.sqrt(dot(x, x) * dot(y, y))); } return m; };
+  const O = fine(get(L)), size = {}, copy = {};
+  for (const group of ['pro', 'semi', 'soloist', 'amateur']) for (const unevenness of [0, 1]) {
+    let a = 0, c = 0;
+    for (let s = 1; s <= 40; s++) {
+      const z = vary(L, { strength: 'medium', group, unevenness }, s), f = fine(get(z));
+      a += Math.sqrt(dot(f, f) / f.length) / 40; c += copied(O, f) / 40;
+      const x = song(s), p = { strength: 'high', group }, where = (y) => y.tracks[0].map((e) => [e.tick, e.status, e.data[0]]);
+      assert.deepStrictEqual(where(vary(x, { ...p, unevenness: 0 }, s)), where(vary(x, { ...p, unevenness: 2 }, s)), 'unevenness moved something');
+    }
+    size[group + unevenness] = a; copy[group + unevenness] = c;
+  }
+  assert(size.pro1 < size.semi1 && size.semi1 < size.soloist1 && size.soloist1 < size.amateur1, 'order of the groups');
+  for (const g of ['pro', 'semi', 'soloist', 'amateur']) assert(copy[g + 1] < copy[g + 0] - 0.08, 'tremble still copied ' + g);
+  console.log('ok unevenness');
+}

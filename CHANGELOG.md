@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Curves are less perfect: small overshoots, hesitations and quicker drops, from hardly any for the pro section to clearly audible for the amateur orchestra. New slider **Unevenness** under Curves > Details, 0 % turns it off
+- The fine tremble of the original performance is no longer copied into every variation
+
 ## 1.3.1
 
 - Renamed the project to MidiTwin

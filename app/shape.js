@@ -2,6 +2,7 @@
 // its own timing and level deviations, sometimes more, sometimes less. Events keep their
 // positions, only the values are re-read from the time-warped original curve.
 const { rng, addSoft, clamp, ease, smooth } = require('./util');
+const { uneven } = require('./uneven');
 
 // Starting values are estimates and meant to be tuned by ear.
 const S = { lagMs: 70, peakShift: 0.09, peakLevel: 13, valleyLevel: 7, drift: 3.5, biasLag: 160, biasRise: 0.28, biasLevel: 14, biasRange: 0.35 };
@@ -40,7 +41,8 @@ function turning(pts, a, b) {
   return out;
 }
 
-function shape(pts, amount, bias, hand, rand) {
+// unevenness: { amount, replace, rand }, see uneven.js
+function shape(pts, amount, bias, hand, rand, unevenness) {
   const signed = () => rand() * 2 - 1, act = (ms) => 1 + 0.75 * hand.activity(ms);
   const own = { lag: smooth(rand, 1900), level: smooth(rand, 2000), drift: smooth(rand, 900) };
   const out = new Array(pts.length);
@@ -73,6 +75,8 @@ function shape(pts, amount, bias, hand, rand) {
     // The time warp must never run backwards
     for (let i = marks.length - 2; i >= 0; i--) { const g = 0.5 * (marks[i + 1].ms - marks[i].ms); marks[i].d = clamp(marks[i].d, marks[i + 1].d - g, marks[i + 1].d + g); }
 
+    const small = uneven(pts, a, b, unevenness.amount, unevenness.replace, marks.filter((m) => m.peak).map((m) => m.ms + m.d), unevenness.rand);
+    const read = (i) => (small.values ? small.values[i - a] : pts[i].v);
     let mi = 0, src = a, lastMs = t0;
     for (let i = a; i <= b; i++) {
       const ms = pts[i].ms;
@@ -84,8 +88,8 @@ function shape(pts, amount, bias, hand, rand) {
       lastMs = at;
       while (src < b && pts[src + 1].ms <= at) src++;
       const p = pts[src], q = pts[Math.min(b, src + 1)];
-      const v = q.ms > p.ms ? p.v + (q.v - p.v) * clamp((at - p.ms) / (q.ms - p.ms), 0, 1) : pts[i].ms === p.ms ? pts[i].v : p.v;
-      const dv = l.dv + (r.dv - l.dv) * f + S.drift * amount * own.drift(ms) + S.biasLevel * bias.level + (v - mean) * S.biasRange * bias.range;
+      const v = q.ms > p.ms ? read(src) + (read(Math.min(b, src + 1)) - read(src)) * clamp((at - p.ms) / (q.ms - p.ms), 0, 1) : pts[i].ms === p.ms ? read(i) : read(src);
+      const dv = l.dv + (r.dv - l.dv) * f + S.drift * amount * own.drift(ms) + S.biasLevel * bias.level + (v - mean) * S.biasRange * bias.range + small.offset(ms);
       out[i] = v < 0.5 ? 0 : clamp(Math.round(addSoft(v, dv)), 1, 127);
     }
     // If the original ends at 0 it stays at 0

@@ -10,11 +10,12 @@ const SLIDERS = {
   curveAmount: { def: 100, needs: 'cc', hint: 'hintAmount', text: 'amount' }, noteAmount: { def: 100, needs: 'notes', hint: 'hintAmount', text: 'amount' }, swayAmount: { def: 100, needs: 'cc', text: 'swayAmount' },
   onset: { needs: 'cc', ends: ['earlier', 'later'], hint: 'hintOnset' }, rise: { needs: 'cc', ends: ['slower', 'faster'], hint: 'hintRise' },
   range: { needs: 'cc', ends: ['narrower', 'wider'], hint: 'hintRange' }, level: { needs: 'cc', ends: ['softer', 'louder'], hint: 'hintLevel' },
+  unevenness: { def: 100, needs: 'cc', hint: 'hintUnevenness' },
   velAmount: { def: 100, needs: 'vel', hint: 'hintAmount' }, velLevel: { needs: 'vel', ends: ['softer', 'louder'], hint: 'hintVelLevel' },
   noteOnset: { needs: 'notes', ends: ['earlier', 'later'], hint: 'hintNoteOnset' }
 };
 const SWITCHES = ['varyCC', 'varyNotes', 'varyVel', 'velLegato', 'sway', 'breaths'], NUMBERS = { keyswitchBelow: [0, 127, 24], keyswitchAbove: [0, 127, 127], bpm: [20, 300, 120] };
-const NEUTRAL = { group: 'semi', varyCC: true, varyNotes: true, varyVel: false, velLegato: false, velAmount: 100, velLevel: 0, sway: false, breaths: false, curveAmount: 100, noteAmount: 100, swayAmount: 100, onset: 0, rise: 0, range: 0, level: 0, noteOnset: 0 };
+const NEUTRAL = { group: 'semi', varyCC: true, varyNotes: true, varyVel: false, velLegato: false, velAmount: 100, velLevel: 0, sway: false, breaths: false, curveAmount: 100, noteAmount: 100, swayAmount: 100, unevenness: 100, onset: 0, rise: 0, range: 0, level: 0, noteOnset: 0 };
 const BUILTIN = {
   pro: { group: 'pro' }, semi: { group: 'semi' }, amateur: { group: 'amateur' }, soloist: { group: 'soloist' },
   winds: { group: 'semi', breaths: true }, late: { group: 'semi', onset: 0.5, rise: -0.4, level: -0.2, noteOnset: 0.5 }
@@ -46,7 +47,7 @@ function choosePreset(key) { const p = presetOf(key); if (!p) return; active = k
 function afterChange() { store.set('last', { settings: S, active }); renderPanel(); schedule(); }
 
 const options = () => ({
-  strength: S.strength, group: S.group, lockCC: !S.varyCC, lockNotes: !S.varyNotes, curveAmount: S.curveAmount / 100, noteAmount: S.noteAmount / 100,
+  strength: S.strength, group: S.group, lockCC: !S.varyCC, lockNotes: !S.varyNotes, curveAmount: S.curveAmount / 100, unevenness: S.unevenness / 100, noteAmount: S.noteAmount / 100,
   onset: S.onset, rise: S.rise, range: S.range, level: S.level, noteOnset: S.noteOnset, sway: S.sway, swayAmount: S.swayAmount / 100, breaths: S.breaths, ccs: S.ccs,
   varyVel: S.varyVel, velAmount: S.velAmount / 100, velLevel: S.velLevel, velLegato: S.velLegato,
   keyswitchBelow: S.keyswitchBelow, keyswitchAbove: S.keyswitchAbove, bpm: S.bpm
@@ -129,7 +130,7 @@ function renderPanel() {
     input.previousSibling.lastChild.textContent = !d.ends ? `${v} %` : Math.abs(v) < 0.001 ? t('neutral') : `${Math.round(Math.abs(v) * 100)} % ${t(d.ends[v < 0 ? 0 : 1])}`;
   }
   // Collapsed details reveal whether something inside was changed
-  for (const [box, ids] of [['dCurves', ['onset', 'rise', 'range', 'level']], ['dNotes', ['noteOnset']], ['dVel', ['velLevel', 'velLegato']]]) $(box).querySelector('i').hidden = ids.every((k) => Math.abs(+S[k]) < 0.001);
+  for (const [box, ids] of [['dCurves', ['onset', 'rise', 'range', 'level', 'unevenness']], ['dNotes', ['noteOnset']], ['dVel', ['velLevel', 'velLegato']]]) $(box).querySelector('i').hidden = ids.every((k) => Math.abs(+S[k] - (SLIDERS[k]?.def ?? 0)) < 0.001);
   $('velInfo').textContent = data && S.varyVel ? t('velCount', data[fileIdx].velocity.varied, data[fileIdx].velocity.total) : '';
   const found = [...new Set(files.flatMap((f) => Object.keys(f.ccs).map(Number)))].sort((a, b) => a - b);
   $('ccs').replaceChildren(...(files.length ? found : [1, 2, 11]).map((n) => el('button', { textContent: `CC${n}`, title: ccName(n), className: S.ccs.includes(n) ? 'on' : '',

@@ -9,9 +9,10 @@ const { varyVelocity } = require('./velocity');
 const BASE = { noteMs: 14 };
 const STRENGTH = { subtle: 0.5, medium: 1, high: 1.8, random: 2.6 };
 const CURVE = { subtle: 0.6, medium: 1.4, high: 2.3, random: 2.6 };
+const UNEVEN = { subtle: 0.6, medium: 1, high: 1.4, random: 1.6 };
 const GROUPS = {
-  pro: { time: 0.6, curve: 0.6 }, semi: { time: 1, curve: 1 },
-  amateur: { time: 1.8, curve: 1.5 }, soloist: { time: 1, curve: 1.4 }
+  pro: { time: 0.6, curve: 0.6, uneven: 0.25 }, semi: { time: 1, curve: 1, uneven: 0.6 },
+  amateur: { time: 1.8, curve: 1.5, uneven: 1.35 }, soloist: { time: 1, curve: 1.4, uneven: 0.8 }
 };
 const MAX_NOTE_MS = 60;
 const DEFAULT_CCS = [1, 2, 11], DYNAMICS = [1, 2, 11];
@@ -32,6 +33,8 @@ function vary(song, opt, seed) {
   const group = GROUPS[opt.group] || GROUPS.semi, k = STRENGTH[opt.strength] ?? 1;
   const noteMs = Math.min(MAX_NOTE_MS * 0.75, BASE.noteMs * k * group.time * (opt.noteAmount ?? 1));
   const c = Math.min(4.5, (CURVE[opt.strength] ?? 1.4) * group.curve * (opt.curveAmount ?? 1));
+  const curveAmount = opt.curveAmount ?? 1, unevenness = opt.unevenness ?? 1;
+  const uneven = { amount: (UNEVEN[opt.strength] ?? 1) * group.uneven * curveAmount * unevenness, replace: Math.min(1, curveAmount * unevenness) };
   const vc = Math.min(4.5, (CURVE[opt.strength] ?? 1.4) * group.curve * (opt.velAmount ?? 1));
   const map = tempoMap(song, opt.bpm || 120);
   const near = Math.max(1, Math.round(song.ppq / 32));
@@ -168,7 +171,7 @@ function vary(song, opt, seed) {
       if (curve.shaped) {
         if (!hands.has(curve.ch)) hands.set(curve.ch, createHand((seed ^ 0x1b873593) + tr * 97 + curve.ch * 11));
         const pts = curve.events.map((e) => ({ ms: map.ms(e.tick), v: e.data[1] }));
-        const values = shape(pts, c, bias, hands.get(curve.ch), rng((seed ^ 0x5bd1e995) + tr * 977 + curve.ch * 131 + curve.cc * 7919));
+        const values = shape(pts, c, bias, hands.get(curve.ch), rng((seed ^ 0x5bd1e995) + tr * 977 + curve.ch * 131 + curve.cc * 7919), { ...uneven, rand: rng((seed ^ 0x510e527f) + tr * 977 + curve.ch * 131 + curve.cc * 7919) });
         const dynamic = DYNAMICS.includes(curve.cc), sway = opt.sway && dynamic ? swayOf(curve.ch, pts) : null, depth = 11 * (opt.swayAmount ?? 1) * (curve.cc === 11 ? 0.6 : 1), rests = (dynamic && breaths.get(curve.ch)) || [];
         curve.events.forEach((e, i) => {
           let v = values[i];
