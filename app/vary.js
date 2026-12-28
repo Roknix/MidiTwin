@@ -3,6 +3,7 @@ const { notesOf, tempoMap, isOn, isOff } = require('./midi');
 const { rng, addSoft, clamp, smooth } = require('./util');
 const { shape, createHand } = require('./shape');
 const { createSway, placeBreaths, dip } = require('./breath');
+const { fillRamps } = require('./ramps');
 const { varyVelocity } = require('./velocity');
 
 // Starting values are estimates and meant to be tuned by ear.
@@ -156,6 +157,17 @@ function vary(song, opt, seed) {
       if (!curves.has(key)) curves.set(key, { ch: e.status & 15, cc, shaped: ccs.has(cc) && !opt.lockCC, events: [] });
       curves.get(key).events.push(e);
     }
+    if (opt.ramps ?? true) for (const curve of curves.values()) {
+      if (curve.cc < 0 || !canVary(curve.cc)) continue;
+      const { status } = curve.events[0];
+      let last = -1;
+      curve.events = fillRamps(curve.events.map((e) => ({ ms: map.ms(e.tick), v: e.data[1] })), curve.shaped).flatMap((p) => {
+        const e = p.from >= 0 ? curve.events[p.from] : { tick: Math.round(map.tick(p.ms)), status, data: [curve.cc, Math.round(p.v)], filled: true };
+        if (e.filled && (e.tick <= last)) return [];
+        e.exact = p.v; last = e.tick;
+        return [e];
+      });
+    }
     const hands = new Map(), deltas = new Map();
     const starts = [...notes].sort((x, y) => x.start - y.start);
     for (const curve of curves.values()) {
@@ -170,7 +182,7 @@ function vary(song, opt, seed) {
       };
       if (curve.shaped) {
         if (!hands.has(curve.ch)) hands.set(curve.ch, createHand((seed ^ 0x1b873593) + tr * 97 + curve.ch * 11));
-        const pts = curve.events.map((e) => ({ ms: map.ms(e.tick), v: e.data[1] }));
+        const pts = curve.events.map((e) => ({ ms: map.ms(e.tick), v: e.exact ?? e.data[1] }));
         const values = shape(pts, c, bias, hands.get(curve.ch), rng((seed ^ 0x5bd1e995) + tr * 977 + curve.ch * 131 + curve.cc * 7919), { ...uneven, rand: rng((seed ^ 0x510e527f) + tr * 977 + curve.ch * 131 + curve.cc * 7919) });
         const dynamic = DYNAMICS.includes(curve.cc), sway = opt.sway && dynamic ? swayOf(curve.ch, pts) : null, depth = 11 * (opt.swayAmount ?? 1) * (curve.cc === 11 ? 0.6 : 1), rests = (dynamic && breaths.get(curve.ch)) || [];
         curve.events.forEach((e, i) => {
@@ -198,7 +210,13 @@ function vary(song, opt, seed) {
         bound = Math.min(bound, times[i]);
         curve.events[i].newTick = bound;
       }
-      for (const e of curve.events) { e.tick = e.newTick; delete e.newTick; }
+      // Filled points that do not change the value are not needed
+      let value = -1;
+      for (const e of curve.events) {
+        e.tick = e.newTick; delete e.newTick; delete e.exact;
+        if (e.filled) { delete e.filled; if (e.data[1] !== value) copy.push(e); }
+        value = e.data[e.data.length - 1];
+      }
     }
 
     for (const [ch, line] of byCh) {

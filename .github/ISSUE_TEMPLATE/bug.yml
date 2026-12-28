@@ -12,7 +12,7 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Include preset, strength, changed sliders and the variation number (under "Keyswitches & tempo").
+      description: Include preset, strength, changed sliders and the variation number (under "File & keyswitches").
     validations:
       required: true
   - type: input

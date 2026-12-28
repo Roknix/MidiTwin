@@ -14,13 +14,13 @@ const SLIDERS = {
   velAmount: { def: 100, needs: 'vel', hint: 'hintAmount' }, velLevel: { needs: 'vel', ends: ['softer', 'louder'], hint: 'hintVelLevel' },
   noteOnset: { needs: 'notes', ends: ['earlier', 'later'], hint: 'hintNoteOnset' }
 };
-const SWITCHES = ['varyCC', 'varyNotes', 'varyVel', 'velLegato', 'sway', 'breaths'], NUMBERS = { keyswitchBelow: [0, 127, 24], keyswitchAbove: [0, 127, 127], bpm: [20, 300, 120] };
+const SWITCHES = ['varyCC', 'varyNotes', 'varyVel', 'velLegato', 'sway', 'breaths', 'ramps'], NUMBERS = { keyswitchBelow: [0, 127, 24], keyswitchAbove: [0, 127, 127], bpm: [20, 300, 120] };
 const NEUTRAL = { group: 'semi', varyCC: true, varyNotes: true, varyVel: false, velLegato: false, velAmount: 100, velLevel: 0, sway: false, breaths: false, curveAmount: 100, noteAmount: 100, swayAmount: 100, unevenness: 100, onset: 0, rise: 0, range: 0, level: 0, noteOnset: 0 };
 const BUILTIN = {
   pro: { group: 'pro' }, semi: { group: 'semi' }, amateur: { group: 'amateur' }, soloist: { group: 'soloist' },
   winds: { group: 'semi', breaths: true }, late: { group: 'semi', onset: 0.5, rise: -0.4, level: -0.2, noteOnset: 0.5 }
 };
-const START = { ...NEUTRAL, strength: 'medium', keyswitchBelow: 24, keyswitchAbove: 127, bpm: 120, ccs: [1, 2, 11] };
+const START = { ...NEUTRAL, strength: 'medium', keyswitchBelow: 24, keyswitchAbove: 127, bpm: 120, ramps: true, ccs: [1, 2, 11] };
 
 // Accept stored values only with matching types and limits
 function clean(p) {
@@ -48,7 +48,7 @@ function afterChange() { store.set('last', { settings: S, active }); renderPanel
 
 const options = () => ({
   strength: S.strength, group: S.group, lockCC: !S.varyCC, lockNotes: !S.varyNotes, curveAmount: S.curveAmount / 100, unevenness: S.unevenness / 100, noteAmount: S.noteAmount / 100,
-  onset: S.onset, rise: S.rise, range: S.range, level: S.level, noteOnset: S.noteOnset, sway: S.sway, swayAmount: S.swayAmount / 100, breaths: S.breaths, ccs: S.ccs,
+  onset: S.onset, rise: S.rise, range: S.range, level: S.level, noteOnset: S.noteOnset, sway: S.sway, swayAmount: S.swayAmount / 100, breaths: S.breaths, ccs: S.ccs, ramps: S.ramps,
   varyVel: S.varyVel, velAmount: S.velAmount / 100, velLevel: S.velLevel, velLegato: S.velLegato,
   keyswitchBelow: S.keyswitchBelow, keyswitchAbove: S.keyswitchAbove, bpm: S.bpm
 });

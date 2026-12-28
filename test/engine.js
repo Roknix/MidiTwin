@@ -1,5 +1,7 @@
 const assert = require('assert');
-const M = require('../app/midi'), { vary } = require('../app/vary'), { rng } = require('../app/util');
+const M = require('../app/midi'), full = require('../app/vary').vary,  { rng } = require('../app/util');
+// Most tests compare event by event, so filled ramps are off there and tested separately
+const vary = (z, o, s) => full(z, { ramps: false, ...o }, s);
 const on = (tick, p, ch = 0) => ({ tick, status: 0x90 | ch, data: [p, 90] });
 const off = (tick, p, ch = 0) => ({ tick, status: 0x80 | ch, data: [p, 0] });
 const cc = (tick, n, v, ch = 0) => ({ tick, status: 0xb0 | ch, data: [n, v] });
@@ -212,4 +214,40 @@ console.log('ok curves');
   assert(size.pro1 < size.semi1 && size.semi1 < size.soloist1 && size.soloist1 < size.amateur1, 'order of the groups');
   for (const g of ['pro', 'semi', 'soloist', 'amateur']) assert(copy[g + 1] < copy[g + 0] - 0.08, 'tremble still copied ' + g);
   console.log('ok unevenness');
+}
+
+// Ramps: a coarse export like the one from Cubase becomes fine again
+{
+  const { fillRamps } = require('../app/ramps');
+  // A curve with a point every 32nd at 100 bpm; repeated values are missing, as in exported files
+  const shapeOf = [96, 100, 101, 99, 95, 93, 91, 90, 88, 86, 85, 83, 80, 78, 76, 75, 75, 75, 75, 80, 88, 96, 100, 98, 96, 93, 92, 91, 93, 97, 102, 106, 106, 105, 103, 98, 92, 87, 85, 88, 95, 102, 106, 106, 106, 106, 106, 106, 106, 103, 99, 95, 92, 88, 84, 80, 75, 70, 80, 85, 84, 80, 70, 58, 52, 48, 46, 44, 43, 42, 41, 40];
+  const ev = [{ tick: 0, meta: 0x51, data: [9, 0x27, 0xc0] }, on(0, 60), off(60 * 72, 60)];
+  shapeOf.forEach((v, i) => { if (!i || v !== shapeOf[i - 1]) ev.push(cc(i * 60, 1, v), cc(i * 60, 21, v)); });
+  ev.sort((a, b) => a.tick - b.tick || M.isOn(a) - M.isOn(b));
+  const L = { format: 0, ppq: 480, tracks: [ev] }, raw = line(L), at = (l, q) => l.filter((e) => e.tick <= q).at(-1).data[1];
+  const step = (l) => l.slice(1).reduce((m, e, i) => Math.max(m, Math.abs(e.data[1] - l[i].data[1])), 0);
+  const still = full(L, { lockCC: true, lockNotes: true, breaths: true }, 1), s0 = line(still);
+  assert(step(raw) >= 10 && step(s0) <= 2, 'still coarse ' + step(s0));
+  for (const e of raw) assert.strictEqual(at(s0, e.tick), e.data[1], 'an original point changed');
+  shapeOf.forEach((v, i) => assert(Math.abs(at(s0, i * 60) - v) <= 1, 'hold before a ramp lost at ' + i));
+  let coarse = 0, fineStep = 0;
+  for (let s = 1; s <= 200; s++) {
+    const o = { strength: ['medium', 'high'][s % 2], group: ['pro', 'semi', 'amateur'][s % 3], ccs: [1] }, z = full(L, o, s), l = line(z);
+    coarse = Math.max(coarse, step(line(vary(L, o, s)))); fineStep = Math.max(fineStep, step(l));
+    let last = -1; for (const e of z.tracks[0]) { assert(e.tick >= last && Number.isInteger(e.tick)); last = e.tick; assert(!('filled' in e) && !('exact' in e)); }
+    assert(l.every((e) => Number.isInteger(e.data[1]) && e.data[1] >= 0 && e.data[1] <= 127)); assert.deepStrictEqual(M.write(M.parse(M.write(z))), M.write(z));
+  }
+  assert(fineStep <= 3, 'variation steps ' + fineStep);
+  // One value per note is a deliberate step, and so is a jump inside a dense curve
+  const steps = fillRamps([0, 1, 2, 3, 4, 5].map((i) => ({ ms: i * 500, v: 60 + i * 5 }))); assert.strictEqual(steps.length, 6);
+  const jump = fillRamps([[0, 40], [20, 41], [40, 42], [60, 90], [80, 91], [100, 92]].map(([ms, v]) => ({ ms, v }))); assert(!jump.some((p) => p.v > 42.5 && p.v < 89.5));
+  // All invariants also hold with ramps
+  for (let s = 1; s <= 60; s++) {
+    const a = song(s), before = JSON.stringify(a), b = full(a, { strength: 'random', group: 'amateur', breaths: true, sway: true, varyVel: true }, s);
+    assert.strictEqual(JSON.stringify(a), before); assert.deepStrictEqual(full(a, { strength: 'random', group: 'amateur', breaths: true, sway: true, varyVel: true }, s), b);
+    const plain = vary(a, { strength: 'high' }, s), fine = full(a, { strength: 'high' }, s), n = (z) => M.notesOf(z.tracks[0]).map((x) => [x.start, x.end, x.pitch]);
+    assert.deepStrictEqual(n(fine), n(plain), 'ramps moved notes');
+  }
+  { const z = Date.now(), r = full(big, { strength: 'medium' }, 1); console.log('large file with ramps:', Date.now() - z, 'ms,', big.tracks[0].length, '->', r.tracks[0].length, 'events'); }
+  console.log(`ok ramps, largest step ${coarse} -> ${fineStep}`);
 }

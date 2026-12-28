@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Curves are no longer coarse staircases after the round trip. DAWs such as Cubase export ramps as few single values, MidiTwin now rebuilds the smooth line in fine steps. Can be switched off under File & keyswitches > Smooth ramps
+- The original is shown and played with ramps as well
+
 ## 1.4.0
 
 - Curves are less perfect: small overshoots, hesitations and quicker drops, from hardly any for the pro section to clearly audible for the amateur orchestra. New slider **Unevenness** under Curves > Details, 0 % turns it off

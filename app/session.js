@@ -1,9 +1,9 @@
 // Loaded files, generated variations and output (no Electron, so it can be tested)
 const fs = require('fs'), path = require('path');
-const M = require('./midi'), { vary, canVary } = require('./vary');
+const M = require('./midi'), { vary, canVary } = require('./vary'), { fillRamps } = require('./ramps');
 const VARIANTS = 4;
 
-function view(song, bpm, keyBelow, keyAbove, ccs) {
+function view(song, bpm, keyBelow, keyAbove, ccs, ramps) {
   const map = M.tempoMap(song, bpm), sec = (t) => map.ms(t) / 1000;
   const notes = [], cc = [];
   song.tracks.forEach((events, tr) => {
@@ -12,7 +12,11 @@ function view(song, bpm, keyBelow, keyAbove, ccs) {
       cc.push({ tr, ch: e.status & 15, n: e.data[0], t: sec(e.tick), v: e.data[1] });
   });
   notes.sort((a, b) => a.s - b.s);
-  return { notes, cc };
+  if (!ramps) return { notes, cc };
+  // Show and play the original the way the DAW does: with ramps between the points
+  const lanes = new Map();
+  for (const c of cc) { const k = `${c.tr}:${c.ch}:${c.n}`; if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(c); }
+  return { notes, cc: [...lanes.values()].flatMap((l) => fillRamps(l.map((c) => ({ ms: c.t * 1000, v: c.v }))).map((p) => ({ ...l[0], t: p.ms / 1000, v: p.v }))) };
 }
 
 function createSession(outDir) {
@@ -49,7 +53,7 @@ function createSession(outDir) {
         f.out = Array.from({ length: VARIANTS }, (_x, v) => ({
           song: vary(f.song, opt, (seed * 1009 + v * 31 + i * 7919) >>> 0), name: `${f.name}_F${i + 1}_V${v + 1}_${seed}_${tag}.mid`
         }));
-        const original = view(f.song, bpm, keyBelow, keyAbove, ccs);
+        const original = view(f.song, bpm, keyBelow, keyAbove, ccs, opt.ramps ?? true);
         return { original, velocity: f.out[0].song.velocity, keyswitches: f.info.notes - original.notes.length, variants: f.out.map((o) => view(o.song, bpm, keyBelow, keyAbove, ccs)) };
       });
     },
