@@ -23,6 +23,7 @@ async function selfTest(paths, language, shot) {
   ok(data[2].original.cc.every((c) => c.n === 2), 'CC2 preselected, CC21 not'); const chip = () => [...$('ccs').children].find((b) => b.textContent === 'CC21');
   chip().click(); await wait(250); ok(data[2].original.cc.some((c) => c.n === 21), 'CC21 selectable'); chip().click(); await wait(250); $('varyVel').click(); await wait(250);
   const points = () => data[0].variants[0].cc.length, fine = points(); $('resolution').children[3].click(); await wait(250); ok(points() < fine, 'resolution'); $('resolution').children[0].click(); await wait(250); ok(points() === fine, 'resolution back');
+  $('save').click(); await wait(250); ok($('save').textContent === t('saved'), 'save'); $('saveAll').click(); await wait(300); ok($('saveAll').textContent === t('saved'), 'save all');
   mode = 'both'; toggle(); await wait(900); const p1 = synth.position(); ok(p1 > 0.4 && p1 < 1.5, 'position ' + p1);
   $('mode').children[1].click(); await wait(200); const p2 = synth.position(); ok(p2 >= p1 && p2 < p1 + 0.8, 'seamless ' + p1 + ' ' + p2);
   $('cards').children[2].click(); $('level').value = 0.5; $('level').oninput(); await wait(400); ok(playing && synth.position() > p2, 'slider during playback');

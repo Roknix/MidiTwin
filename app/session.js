@@ -57,6 +57,10 @@ function createSession(outDir) {
         return { original, velocity: f.out[0].song.velocity, keyswitches: f.info.notes - original.notes.length, variants: f.out.map((o) => view(o.song, bpm, keyBelow, keyAbove, ccs)) };
       });
     },
+    // For saving through a dialog: [{ name, data }] of variation v, of file i or of all files
+    output(i, v) {
+      return (i === null ? files : [files[i]]).map((f) => f?.out[v]).filter(Boolean).map((o) => ({ name: o.name, data: M.write(o.song) }));
+    },
     // The file is only written when it is dragged out
     outFile(i, v) {
       const o = files[i]?.out[v];

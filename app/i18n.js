@@ -26,16 +26,18 @@ const TEXT = {
     hintResolution: 'DAWs like Cubase draw ramps between controller points but export only coarse single values. MidiTwin rebuilds the smooth line. High sounds smoothest, lower settings write fewer points and are easier to edit by hand. “File” adds no points at all.',
     file: 'File & keyswitches', ksBelow: 'Keyswitches below', ksAbove: 'Keyswitches above', none: 'none', bpm: 'Tempo', seed: 'Variation number',
     hintKs: 'Notes in this range are treated as keyswitches: they stay in front of their target note and are not shown or played.', ksFound: 'Keyswitches found in this file: {0}',
-    generate: 'New variations', back: 'Previous variations', drop: 'Drop MIDI parts here', dropSub: 'Drag a part from Cubase into an Explorer folder first, then drop the .mid file here. Several files are fine.', browse: 'Choose files…', replace: 'Open other files…',
-    variation: 'Variation', dragHint: 'Drag to Cubase', play: '▶ Play', stop: '■ Stop', original: 'Original', variant: 'Variation', both: 'Both (left/right)', allFiles: 'all files', zoom: 'Zoom',
-    hintPlay: 'Space bar. Click into the curves to start from there.', hintCard: 'Click to select, drag into Cubase to use it.', noteLane: 'Notes', notesCount: '{0} notes',
+    generate: 'New variations', back: 'Previous variations', drop: 'Drop MIDI parts here', dropSub: 'Export the part from your DAW as a .mid file, or drag it into an Explorer folder if your DAW supports that. Then drop the file here. Several files are fine.', browse: 'Choose files…', replace: 'Open other files…',
+    variation: 'Variation', dragHint: 'Drag to DAW', save: 'Save…', saveAll: 'Save all…', saved: '✓ Saved',
+    hintSave: 'Saves the selected variation as a MIDI file, for example if your DAW does not accept dragged files.', hintSaveAll: 'Saves the selected variation of every loaded file into one folder.',
+    saveFailed: 'The file could not be saved.', play: '▶ Play', stop: '■ Stop', original: 'Original', variant: 'Variation', both: 'Both (left/right)', allFiles: 'all files', zoom: 'Zoom',
+    hintPlay: 'Space bar. Click into the curves to start from there.', hintCard: 'Click to select, drag it onto a track in your DAW to use it.', noteLane: 'Notes', notesCount: '{0} notes',
     tipNotes: 'Greyed out because “Note timing” is off. Note starts stay exactly where they are.', tipCC: 'Greyed out because “Curves” is off. The controller values stay unchanged.',
     tipWild: 'Greyed out because “Random” rolls this setting itself.', tipBoth: 'Greyed out because curves, note timing and velocity are all off.', tipSway: 'Greyed out because “Orchestral swells” is off.',
     tipBpm: 'Greyed out because the file already contains its tempo.',
     bothOff: 'Curves, note timing and velocity are all off, so all variations are identical to the original.',
-    noCC: 'None of the selected controllers in: {0}. Only notes can be varied there. (If the curves are track automation in Cubase, they are not part of the MIDI file.)',
+    noCC: 'None of the selected controllers in: {0}. Only notes can be varied there. (If the curves are track automation in your DAW, they are not part of the MIDI file.)',
     notMidi: 'not a MIDI file', smpte: 'SMPTE time format is not supported', incomplete: 'file is incomplete', damaged: 'track is damaged', noTrack: 'no track in the file',
-    tooBig: 'file is too large', noNotes: 'contains no notes', tooMany: 'Maximum 12 files, the rest was not loaded', failed: 'could not be processed', dragFailed: 'The file for Cubase could not be written.'
+    tooBig: 'file is too large', noNotes: 'contains no notes', tooMany: 'Maximum 12 files, the rest was not loaded', failed: 'could not be processed', dragFailed: 'The file for dragging could not be written.'
   },
   de: {
     preset: 'Preset', pro: 'Profi', semi: 'Semiprofi', amateur: 'Amateur', soloist: 'Solisten', winds: 'Bläser', late: 'Träge',
@@ -64,16 +66,18 @@ const TEXT = {
     hintResolution: 'DAWs wie Cubase zeichnen Übergänge zwischen Controller-Punkten, exportieren aber nur grobe Einzelwerte. MidiTwin baut die weiche Linie wieder auf. Hoch klingt am weichsten, niedrigere Stufen schreiben weniger Punkte und lassen sich leichter von Hand bearbeiten. „Datei“ fügt gar keine Punkte hinzu.',
     file: 'Datei & Keyswitches', ksBelow: 'Keyswitches unter', ksAbove: 'Keyswitches über', none: 'keine', bpm: 'Tempo', seed: 'Varianten-Nummer',
     hintKs: 'Noten in diesem Bereich gelten als Keyswitches: Sie bleiben vor ihrer Zielnote und werden weder angezeigt noch abgespielt.', ksFound: 'Keyswitches in dieser Datei: {0}',
-    generate: 'Neue Varianten', back: 'Vorherige Varianten', drop: 'MIDI-Parts hierher ziehen', dropSub: 'Zieh den Part zuerst aus Cubase in einen Explorer-Ordner und dann die .mid-Datei hierher. Mehrere Dateien sind möglich.', browse: 'Dateien wählen…', replace: 'Andere Dateien öffnen…',
-    variation: 'Variante', dragHint: 'Nach Cubase', play: '▶ Abspielen', stop: '■ Stopp', original: 'Original', variant: 'Variante', both: 'Beide (links/rechts)', allFiles: 'alle Dateien', zoom: 'Zoom',
-    hintPlay: 'Leertaste. Ein Klick in die Kurven startet ab dieser Stelle.', hintCard: 'Klicken zum Auswählen, nach Cubase ziehen zum Verwenden.', noteLane: 'Noten', notesCount: '{0} Noten',
+    generate: 'Neue Varianten', back: 'Vorherige Varianten', drop: 'MIDI-Parts hierher ziehen', dropSub: 'Exportiere den Part aus deiner DAW als .mid-Datei oder zieh ihn in einen Explorer-Ordner, falls deine DAW das kann. Zieh die Datei dann hierher. Mehrere Dateien sind möglich.', browse: 'Dateien wählen…', replace: 'Andere Dateien öffnen…',
+    variation: 'Variante', dragHint: 'In die DAW', save: 'Speichern…', saveAll: 'Alle speichern…', saved: '✓ Gespeichert',
+    hintSave: 'Speichert die gewählte Variante als MIDI-Datei, zum Beispiel wenn deine DAW keine gezogenen Dateien annimmt.', hintSaveAll: 'Speichert die gewählte Variante aller geladenen Dateien in einen Ordner.',
+    saveFailed: 'Die Datei konnte nicht gespeichert werden.', play: '▶ Abspielen', stop: '■ Stopp', original: 'Original', variant: 'Variante', both: 'Beide (links/rechts)', allFiles: 'alle Dateien', zoom: 'Zoom',
+    hintPlay: 'Leertaste. Ein Klick in die Kurven startet ab dieser Stelle.', hintCard: 'Klicken zum Auswählen, zum Verwenden auf eine Spur in deiner DAW ziehen.', noteLane: 'Noten', notesCount: '{0} Noten',
     tipNotes: 'Ausgegraut, weil „Noten-Versatz“ aus ist. Die Einsätze bleiben exakt an ihrer Position.', tipCC: 'Ausgegraut, weil „Kurven“ aus ist. Die Controller-Werte bleiben unverändert.',
     tipWild: 'Ausgegraut, weil „Zufall“ diese Einstellung selbst würfelt.', tipBoth: 'Ausgegraut, weil Kurven, Noten-Versatz und Velocity aus sind.', tipSway: 'Ausgegraut, weil „Orchesteratmen“ aus ist.',
     tipBpm: 'Ausgegraut, weil die Datei ihr Tempo schon enthält.',
     bothOff: 'Kurven, Noten-Versatz und Velocity sind aus, alle Varianten entsprechen daher dem Original.',
-    noCC: 'Keiner der gewählten Controller in: {0}. Dort lassen sich nur die Noten variieren. (Liegen die Kurven in Cubase als Spurautomation, stecken sie nicht in der MIDI-Datei.)',
+    noCC: 'Keiner der gewählten Controller in: {0}. Dort lassen sich nur die Noten variieren. (Liegen die Kurven in deiner DAW als Spurautomation, stecken sie nicht in der MIDI-Datei.)',
     notMidi: 'keine MIDI-Datei', smpte: 'SMPTE-Zeitformat wird nicht unterstützt', incomplete: 'Datei ist unvollständig', damaged: 'Spur ist beschädigt', noTrack: 'keine Spur in der Datei',
-    tooBig: 'Datei ist zu groß', noNotes: 'enthält keine Noten', tooMany: 'Maximal 12 Dateien, der Rest wurde nicht geladen', failed: 'konnte nicht verarbeitet werden', dragFailed: 'Die Datei für Cubase konnte nicht geschrieben werden.'
+    tooBig: 'Datei ist zu groß', noNotes: 'enthält keine Noten', tooMany: 'Maximal 12 Dateien, der Rest wurde nicht geladen', failed: 'konnte nicht verarbeitet werden', dragFailed: 'Die Datei zum Ziehen konnte nicht geschrieben werden.'
   }
 };
 let lang = 'en';

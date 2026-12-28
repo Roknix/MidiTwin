@@ -32,16 +32,16 @@ The app is not code-signed, so Windows SmartScreen may warn you on the first sta
 
 ## Usage
 
-MidiTwin was made with Cubase on Windows in mind, but works with standard MIDI files in general.
+Works with any DAW that can import and export standard MIDI files. **Tested with Cubase so far**, reports about other DAWs are welcome.
 
-1. Drag a MIDI part from the project window into an Explorer folder. This creates a `.mid` file.
-2. Drop the file into MidiTwin.
+1. Export the part from your DAW as a `.mid` file. In Cubase you can simply drag it from the project window into an Explorer folder.
+2. Drop the file into MidiTwin or use **Choose files…**.
 3. Pick a preset and a strength, then compare the variations with **Play**.
-4. Drag the variation you like onto the track in your DAW.
+4. Drag the variation you like onto the track in your DAW. If your DAW does not accept dragged files, use **Save…** and import the file there.
 
-The curves must be controller data inside the MIDI part. Track automation is not part of an exported MIDI file.
+The curves must be controller data inside the MIDI part. Track automation is usually not part of an exported MIDI file. If your DAW turns controllers into track automation on import, look for an option to switch that off. In Cubase it is **Import Controller as Automation Tracks** in the MIDI file settings.
 
-In Cubase, turn **Import Controller as Automation Tracks** off in the MIDI file import settings. Otherwise the curves end up as track automation.
+MidiTwin names notes like Cubase does, middle C is C3. Some DAWs call it C4 or C5, the MIDI note numbers are always the same.
 
 ## Development
 

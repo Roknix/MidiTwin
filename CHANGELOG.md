@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0
+
+- **Save…** and **Save all…** write variations as MIDI files, for DAWs that do not accept dragged files
+- Texts no longer assume Cubase, MidiTwin works with any DAW that imports and exports MIDI files
+
 ## 1.6.0
 
 - The resolution of rebuilt curves can be selected under File & keyswitches: High (default), Medium, Low or File (no added points)

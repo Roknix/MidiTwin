@@ -186,7 +186,8 @@ function render() {
   $('go').disabled = !files.length; $('back').disabled = !history.length;
   $('play').textContent = t(playing ? 'stop' : 'play');
   segments($('mode'), ['original', 'variant', 'both'], mode, (k) => { mode = k; render(); if (playing) startPlay(synth.position() ?? 0); });
-  $('allBox').hidden = files.length < 2;
+  $('allBox').hidden = files.length < 2; $('save').hidden = !data; $('saveAll').hidden = !data || files.length < 2;
+  $('save').textContent = t('save'); $('saveAll').textContent = t('saveAll');
   $('files').replaceChildren(...files.map((f, i) => el('button', { textContent: f.name, title: `${t('notesCount', f.notes)} ${Object.entries(f.ccs).map(([n, c]) => ` · CC${n}: ${c}`).join('')}`, className: i === fileIdx ? 'on' : '',
     onclick: () => { fileIdx = i; startAt = 0; stopPlay(); renderPanel(); render(); } })));
   if (!data) return $('cards').replaceChildren();
@@ -325,6 +326,16 @@ window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.bod
 window.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('over'); loadList(e.dataTransfer.files); });
 $('browse').onclick = $('replace').onclick = () => $('picker').click();
 $('picker').onchange = () => { loadList($('picker').files); $('picker').value = ''; };
+async function save(button, i) {
+  if (busy || !data) return;
+  const result = await window.api.save(i, varIdx);
+  if (result === 'canceled') return;
+  errors = result === 'saved' ? [] : [{ code: 'saveFailed' }];
+  render();
+  if (result === 'saved') button.textContent = t('saved');
+}
+$('save').onclick = () => save($('save'), fileIdx);
+$('saveAll').onclick = () => save($('saveAll'), null);
 window.api.onDragFailed(() => { errors = [{ code: 'dragFailed' }]; render(); });
 
 function setLanguage(l) {
