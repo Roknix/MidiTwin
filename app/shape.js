@@ -1,15 +1,15 @@
-// Shapes CC1/CC11 like a second player: every swell (valley -> peak -> valley) gets
+// Shapes controller curves like a second player: every swell (valley -> peak -> valley) gets
 // its own timing and level deviations, sometimes more, sometimes less. Events keep their
 // positions, only the values are re-read from the time-warped original curve.
-const { addSoft, clamp, ease, smooth } = require('./util');
+const { rng, addSoft, clamp, ease, smooth } = require('./util');
 
 // Starting values are estimates and meant to be tuned by ear.
 const S = { lagMs: 70, peakShift: 0.09, peakLevel: 13, valleyLevel: 7, drift: 3.5, biasLag: 160, biasRise: 0.28, biasLevel: 14, biasRange: 0.35 };
 const GAP_MS = 400, JUMP = 24, LONG_MS = 3000;
 
-// The shared "hand" of both curves, so CC1 and CC11 move together
-function createHand(rand) {
-  return { lag: smooth(rand, 2600), peak: smooth(rand, 2100), level: smooth(rand, 2300), activity: smooth(rand, 3700) };
+// The shared "hand" of all curves of a channel, so CC1 and CC11 move together
+function createHand(seed) {
+  return { lag: smooth(rng(seed), 2600), peak: smooth(rng(seed + 1), 2100), level: smooth(rng(seed + 2), 2300), activity: smooth(rng(seed + 3), 3700) };
 }
 
 // Continuous pieces of a curve; jumps and gaps separate them because they are intentional

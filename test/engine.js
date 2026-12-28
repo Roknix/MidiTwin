@@ -151,3 +151,41 @@ console.log('ok curves');
   const o = line(S1).map((e) => e.data[1]);
   for (const strength of ['subtle', 'medium', 'high', 'random']) { let lo = 1; for (let s = 1; s <= 200; s++) lo = Math.min(lo, corr(o, line(vary(S1, { strength, group: 'semi', lockNotes: true, sway: true }, s)).map((e) => e.data[1]))); console.log('minimum similarity', strength, lo.toFixed(2)); if (strength !== 'random') assert(lo > 0.8); }
 }
+// Velocity: drifts together, keeps accents, leaves legato alone, does not touch anything else
+{
+  const mk = (n, step, len, vel, slur) => { const ev = []; for (let i = 0; i < n; i++) ev.push({ tick: i * step, status: 0x90, data: [slur ? 60 + (i % 5) : 60, vel(i)] }, off(i * step + len, slur ? 60 + (i % 5) : 60)); ev.sort((a, b) => a.tick - b.tick || M.isOn(a) - M.isOn(b)); return { format: 0, ppq: 480, tracks: [ev] }; };
+  const vels = (z) => M.notesOf(z.tracks[0]).sort((a, b) => a.start - b.start).map((n) => n.vel);
+  const flat = mk(128, 120, 80, () => 80), acc = mk(128, 120, 80, (i) => (i % 8 === 0 ? 112 : i % 4 === 0 ? 92 : 68));
+  const report = {};
+  for (const strength of ['subtle', 'medium', 'high', 'random']) {
+    let lag1 = 0, sd = 0, flips = 0;
+    for (let s = 1; s <= 100; s++) {
+      const d = vels(vary(flat, { strength, varyVel: true, lockNotes: true }, s)).map((v) => v - 80), m = d.reduce((a, b) => a + b) / d.length;
+      const va = d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length; sd += Math.sqrt(va); lag1 += d.slice(1).reduce((a, b, i) => a + (b - m) * (d[i] - m), 0) / d.length / va;
+      const a = vels(vary(acc, { strength, varyVel: true, lockNotes: true }, s)); for (let i = 0; i + 1 < a.length; i += 4) if (a[i] <= a[i + 1]) flips++;
+    }
+    report[strength] = { spread: +(sd / 100).toFixed(1), neighbourCorrelation: +(lag1 / 100).toFixed(2), lostAccents: flips };
+    assert(lag1 / 100 > 0.6, 'velocity is plain random'); assert(flips === 0, 'accent lost ' + strength + flips);
+  }
+  console.table(report);
+  const leg = mk(40, 480, 500, () => 80, true);
+  for (let s = 1; s <= 50; s++) {
+    const a = vels(vary(leg, { strength: 'high', varyVel: true }, s)); assert(a.slice(1).every((v) => v === 80), 'legato velocity changed');
+    assert(vels(vary(leg, { strength: 'high', varyVel: true, velLegato: true }, s)).some((v, i) => i && v !== 80));
+    const x = song(s), p = { strength: 'high' }, plain = vary(x, p, s), v = vary(x, { ...p, varyVel: true, velLegato: true }, s);
+    const strip = (z) => z.tracks[0].map((e) => [e.tick, e.status, e.data[0], M.isOn(e) ? 0 : e.data[1]]);
+    assert.deepStrictEqual(strip(v), strip(plain), 'velocity changed something else');
+    const ks = (z) => M.notesOf(z.tracks[0]).filter((n) => n.pitch < 24).map((n) => n.vel); assert(ks(v).every((q) => q === 90));
+    assert.strictEqual(M.notesOf(v.tracks[0]).length, M.notesOf(x.tracks[0]).length);
+  }
+  // Repeated notes drawn at full length are separate strokes, a pedal note does not turn a line into legato
+  assert.strictEqual(vary(mk(32, 120, 120, () => 80), { varyVel: true }, 1).velocity.varied, 32);
+  const ped = mk(32, 120, 80, () => 80); ped.tracks[0].unshift(on(0, 36)); ped.tracks[0].push(off(9000, 36)); assert.strictEqual(vary(ped, { varyVel: true }, 1).velocity.varied, 33);
+  // CC selection
+  const ev = [on(0, 60), off(9000, 60)]; for (let q = 0; q < 9000; q += 30) for (const n of [1, 2, 7, 21, 64]) ev.push(cc(q, n, 60 + Math.round(30 * Math.sin(q / 700)))); ev.sort((a, b) => a.tick - b.tick);
+  const L = { format: 0, ppq: 480, tracks: [ev] }, get = (z, n) => z.tracks[0].filter((e) => e.status === 0xb0 && e.data[0] === n).map((e) => e.data[1]);
+  const same = (z, n) => JSON.stringify(get(z, n)) === JSON.stringify(get(L, n)), std = vary(L, { strength: 'high' }, 3), sel = vary(L, { strength: 'high', ccs: [1, 7, 21, 64] }, 3);
+  assert(!same(std, 1) && !same(std, 2) && same(std, 21) && same(std, 7) && same(std, 64)); assert(same(sel, 2) && !same(sel, 21) && same(sel, 7) && same(sel, 64));
+  assert.deepStrictEqual(get(std, 1), get(sel, 1), 'selecting other CCs changes CC1');
+  console.log('ok velocity and CC selection');
+}

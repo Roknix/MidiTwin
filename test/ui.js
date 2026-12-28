@@ -7,7 +7,7 @@ app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'midihum-ui-')));
 const files = writeDemo(fs.mkdtempSync(path.join(os.tmpdir(), 'midihum-demo-')));
 const steps = fs.readFileSync(path.join(__dirname, 'ui-steps.js'), 'utf8');
 const out = path.join(__dirname, 'output');
-const runs = [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['small', 'de', 900, 640]];
+const runs = [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['velocity', 'en', 1220, 820], ['small', 'de', 900, 640]];
 
 app.once('browser-window-created', (_e, win) => {
   const errors = [];

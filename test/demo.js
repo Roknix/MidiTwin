@@ -14,6 +14,11 @@ function make(transpose) {
 }
 // Writes the demo files into `dir` and returns their paths
 function writeDemo(dir) {
-  return [['Violin', 12], ['Cello', -12]].map(([name, transpose]) => { const f = path.join(dir, `${name}.mid`); fs.writeFileSync(f, make(transpose)); return f; });
+  const spic = [{ tick: 0, meta: 0x51, data: [7, 0xa1, 0x20] }];
+  for (let i = 0; i < 64; i++) spic.push({ tick: i * 120, status: 0x90, data: [[60, 63, 67][i >> 3 & 1 ? 1 : i % 8 === 4 ? 2 : 0], i % 8 === 0 ? 112 : i % 4 === 0 ? 92 : 68] }, { tick: i * 120 + 70, status: 0x80, data: [[60, 63, 67][i >> 3 & 1 ? 1 : i % 8 === 4 ? 2 : 0], 0] });
+  for (let t = 0; t < 7680; t += 60) spic.push({ tick: t, status: 0xb0, data: [2, Math.round(60 + (40 * t) / 7680)] }, { tick: t, status: 0xb0, data: [21, 50] });
+  spic.sort((a, b) => a.tick - b.tick);
+  fs.writeFileSync(path.join(dir, 'Spiccato.mid'), M.write({ format: 0, ppq: 480, tracks: [spic] }));
+  return [...[['Violin', 12], ['Cello', -12]].map(([name, transpose]) => { const f = path.join(dir, `${name}.mid`); fs.writeFileSync(f, make(transpose)); return f; }), path.join(dir, 'Spiccato.mid')];
 }
 module.exports = { writeDemo };

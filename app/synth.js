@@ -1,4 +1,4 @@
-// Simple string-like preview synth: CC1 = brightness and volume, CC11 = volume
+// Simple string-like preview synth: CC1 (or CC2 if there is no CC1) = brightness and volume, CC11 = volume
 const synth = (() => {
   let ctx = null, timer = null, origin = 0, onEnd = null;
   function stop() { clearInterval(timer); if (ctx) ctx.close(); ctx = null; const f = onEnd; onEnd = null; if (f) f(); }
@@ -21,14 +21,15 @@ const synth = (() => {
         }
         return buses.get(key);
       };
+      const main = part.cc.some((c) => c.n === 1) ? 1 : 2;
       // Before the start position only the last value per controller counts
       const early = new Map(), later = [];
-      for (const c of part.cc) if (c.t <= from) early.set(`${c.tr}:${c.ch}:${c.n}`, c); else later.push(c);
+      for (const c of part.cc) if (c.n !== main && c.n !== 11) continue; else if (c.t <= from) early.set(`${c.tr}:${c.ch}:${c.n}`, c); else later.push(c);
       for (const c of [...early.values(), ...later]) {
         const b = bus(c.tr, c.ch), x = c.v / 127, at = t0 + c.t;
         // The first value applies immediately, later ones are approached smoothly
         const set = (param, v) => { if (b.seen.has(c.n)) param.setTargetAtTime(v, at, 0.03); else { param.value = v; param.setValueAtTime(v, begin); } };
-        if (c.n === 1) { set(b.filter.frequency, 400 + 5000 * x * x); set(b.mod.gain, 0.35 + 0.65 * x); } else set(b.expr.gain, x * x);
+        if (c.n === main) { set(b.filter.frequency, 400 + 5000 * x * x); set(b.mod.gain, 0.35 + 0.65 * x); } else set(b.expr.gain, x * x);
         b.seen.add(c.n);
       }
       for (const n of part.notes) if (n.e > from) queue.push({ n: { ...n, s: Math.max(n.s, from) }, out: bus(n.tr, n.ch).filter });
@@ -38,7 +39,7 @@ const synth = (() => {
     const tick = () => {
       while (i < queue.length && t0 + queue[i].n.s < ctx.currentTime + 0.6) {
         const { n, out } = queue[i++], g = ctx.createGain(), on = t0 + n.s, off = t0 + Math.max(n.e, n.s + 0.05);
-        const peak = level * (0.5 + n.v / 254), attack = Math.min(0.08, (off - on) / 2);
+        const peak = level * (0.3 + 0.7 * (n.v / 127) ** 1.5), attack = Math.min(0.08, (off - on) / 2);
         g.gain.setValueAtTime(0, on);
         g.gain.linearRampToValueAtTime(peak, on + attack);
         g.gain.setValueAtTime(peak, off);

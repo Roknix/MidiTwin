@@ -10,15 +10,16 @@ const SLIDERS = {
   curveAmount: { def: 100, needs: 'cc', hint: 'hintAmount', text: 'amount' }, noteAmount: { def: 100, needs: 'notes', hint: 'hintAmount', text: 'amount' }, swayAmount: { def: 100, needs: 'cc', text: 'swayAmount' },
   onset: { needs: 'cc', ends: ['earlier', 'later'], hint: 'hintOnset' }, rise: { needs: 'cc', ends: ['slower', 'faster'], hint: 'hintRise' },
   range: { needs: 'cc', ends: ['narrower', 'wider'], hint: 'hintRange' }, level: { needs: 'cc', ends: ['softer', 'louder'], hint: 'hintLevel' },
+  velAmount: { def: 100, needs: 'vel', hint: 'hintAmount' }, velLevel: { needs: 'vel', ends: ['softer', 'louder'], hint: 'hintVelLevel' },
   noteOnset: { needs: 'notes', ends: ['earlier', 'later'], hint: 'hintNoteOnset' }
 };
-const SWITCHES = ['varyCC', 'varyNotes', 'sway', 'breaths'], NUMBERS = { keyswitchBelow: [0, 127, 24], keyswitchAbove: [0, 127, 127], bpm: [20, 300, 120] };
-const NEUTRAL = { group: 'semi', varyCC: true, varyNotes: true, sway: false, breaths: false, curveAmount: 100, noteAmount: 100, swayAmount: 100, onset: 0, rise: 0, range: 0, level: 0, noteOnset: 0 };
+const SWITCHES = ['varyCC', 'varyNotes', 'varyVel', 'velLegato', 'sway', 'breaths'], NUMBERS = { keyswitchBelow: [0, 127, 24], keyswitchAbove: [0, 127, 127], bpm: [20, 300, 120] };
+const NEUTRAL = { group: 'semi', varyCC: true, varyNotes: true, varyVel: false, velLegato: false, velAmount: 100, velLevel: 0, sway: false, breaths: false, curveAmount: 100, noteAmount: 100, swayAmount: 100, onset: 0, rise: 0, range: 0, level: 0, noteOnset: 0 };
 const BUILTIN = {
   pro: { group: 'pro' }, semi: { group: 'semi' }, amateur: { group: 'amateur' }, soloist: { group: 'soloist' },
   winds: { group: 'semi', breaths: true }, late: { group: 'semi', onset: 0.5, rise: -0.4, level: -0.2, noteOnset: 0.5 }
 };
-const START = { ...NEUTRAL, strength: 'medium', keyswitchBelow: 24, keyswitchAbove: 127, bpm: 120 };
+const START = { ...NEUTRAL, strength: 'medium', keyswitchBelow: 24, keyswitchAbove: 127, bpm: 120, ccs: [1, 2, 11] };
 
 // Accept stored values only with matching types and limits
 function clean(p) {
@@ -27,6 +28,7 @@ function clean(p) {
     if (k in SLIDERS && Number.isFinite(+v)) out[k] = SLIDERS[k].ends ? Math.max(-1, Math.min(1, +v)) : Math.max(0, Math.min(200, +v));
     else if (k in NUMBERS && Number.isFinite(+v)) out[k] = Math.max(NUMBERS[k][0], Math.min(NUMBERS[k][1], Math.round(+v)));
     else if (SWITCHES.includes(k)) out[k] = v === true;
+    else if (k === 'ccs' && Array.isArray(v)) out[k] = v.filter((n) => Number.isInteger(n) && n > 0 && n < 120);
     else if (k === 'strength' && ['subtle', 'medium', 'high', 'random'].includes(v)) out[k] = v;
     else if (k === 'group' && ['pro', 'semi', 'amateur', 'soloist'].includes(v)) out[k] = v;
   }
@@ -45,7 +47,8 @@ function afterChange() { store.set('last', { settings: S, active }); renderPanel
 
 const options = () => ({
   strength: S.strength, group: S.group, lockCC: !S.varyCC, lockNotes: !S.varyNotes, curveAmount: S.curveAmount / 100, noteAmount: S.noteAmount / 100,
-  onset: S.onset, rise: S.rise, range: S.range, level: S.level, noteOnset: S.noteOnset, sway: S.sway, swayAmount: S.swayAmount / 100, breaths: S.breaths,
+  onset: S.onset, rise: S.rise, range: S.range, level: S.level, noteOnset: S.noteOnset, sway: S.sway, swayAmount: S.swayAmount / 100, breaths: S.breaths, ccs: S.ccs,
+  varyVel: S.varyVel, velAmount: S.velAmount / 100, velLevel: S.velLevel, velLegato: S.velLegato,
   keyswitchBelow: S.keyswitchBelow, keyswitchAbove: S.keyswitchAbove, bpm: S.bpm
 });
 
@@ -126,7 +129,11 @@ function renderPanel() {
     input.previousSibling.lastChild.textContent = !d.ends ? `${v} %` : Math.abs(v) < 0.001 ? t('neutral') : `${Math.round(Math.abs(v) * 100)} % ${t(d.ends[v < 0 ? 0 : 1])}`;
   }
   // Collapsed details reveal whether something inside was changed
-  for (const [box, ids] of [['dCurves', ['onset', 'rise', 'range', 'level']], ['dNotes', ['noteOnset']]]) $(box).querySelector('i').hidden = ids.every((k) => Math.abs(S[k]) < 0.001);
+  for (const [box, ids] of [['dCurves', ['onset', 'rise', 'range', 'level']], ['dNotes', ['noteOnset']], ['dVel', ['velLevel', 'velLegato']]]) $(box).querySelector('i').hidden = ids.every((k) => Math.abs(+S[k]) < 0.001);
+  $('velInfo').textContent = data && S.varyVel ? t('velCount', data[fileIdx].velocity.varied, data[fileIdx].velocity.total) : '';
+  const found = [...new Set(files.flatMap((f) => Object.keys(f.ccs).map(Number)))].sort((a, b) => a - b);
+  $('ccs').replaceChildren(...(files.length ? found : [1, 2, 11]).map((n) => el('button', { textContent: `CC${n}`, title: ccName(n), className: S.ccs.includes(n) ? 'on' : '',
+    onclick: () => change({ ccs: S.ccs.includes(n) ? S.ccs.filter((x) => x !== n) : [...S.ccs, n].sort((a, b) => a - b) }) })));
   $('swayBox').hidden = !S.sway;
   $('belowName').textContent = S.keyswitchBelow === 0 ? t('none') : noteName(S.keyswitchBelow);
   $('aboveName').textContent = S.keyswitchAbove === 127 ? t('none') : noteName(S.keyswitchAbove);
@@ -136,8 +143,9 @@ function renderPanel() {
   for (const e of document.querySelectorAll('[data-needs]')) {
     const need = e.dataset.needs;
     let why = '';
-    if (need === 'any' && !S.varyCC && !S.varyNotes) why = 'tipBoth';
+    if (need === 'any' && !S.varyCC && !S.varyNotes && !S.varyVel) why = 'tipBoth';
     if (need === 'cc' && !S.varyCC) why = 'tipCC';
+    if (need === 'vel' && !S.varyVel) why = 'tipVel';
     if (need === 'notes' && !S.varyNotes) why = 'tipNotes';
     if (need === 'bpm' && files.length && files.every((f) => f.hasTempo)) why = 'tipBpm';
     if (!why && wild && 'tendency' in e.dataset) why = 'tipWild';
@@ -167,16 +175,16 @@ $('seed').onchange = () => { $('seed').value = seed(); generate(); };
 // ---------- Right side ----------
 function render() {
   const list = errors.map((e) => (e.file ? `${e.file}: ` : '') + t(e.code in TEXT.en ? e.code : 'failed'));
-  if (files.length && !S.varyCC && !S.varyNotes && !S.breaths) list.push(t('bothOff'));
-  const without = files.filter((f) => !f.cc1 && !f.cc11).map((f) => f.name);
-  if (without.length) list.push(t('noCC', without.join(', ')));
+  if (files.length && !S.varyCC && !S.varyNotes && !S.varyVel && !S.breaths) list.push(t('bothOff'));
+  const without = files.filter((f) => !S.ccs.some((n) => f.ccs[n])).map((f) => f.name);
+  if (without.length && S.varyCC) list.push(t('noCC', without.join(', ')));
   $('msg').textContent = list.join(' · '); $('msg').hidden = !list.length;
   $('empty').hidden = !!data; $('work').hidden = !data; $('replace').hidden = !data;
   $('go').disabled = !files.length; $('back').disabled = !history.length;
   $('play').textContent = t(playing ? 'stop' : 'play');
   segments($('mode'), ['original', 'variant', 'both'], mode, (k) => { mode = k; render(); if (playing) startPlay(synth.position() ?? 0); });
   $('allBox').hidden = files.length < 2;
-  $('files').replaceChildren(...files.map((f, i) => el('button', { textContent: f.name, title: `${t('notesCount', f.notes)} · CC1: ${f.cc1} · CC11: ${f.cc11}`, className: i === fileIdx ? 'on' : '',
+  $('files').replaceChildren(...files.map((f, i) => el('button', { textContent: f.name, title: `${t('notesCount', f.notes)} ${Object.entries(f.ccs).map(([n, c]) => ` · CC${n}: ${c}`).join('')}`, className: i === fileIdx ? 'on' : '',
     onclick: () => { fileIdx = i; startAt = 0; stopPlay(); renderPanel(); render(); } })));
   if (!data) return $('cards').replaceChildren();
   if ($('cards').children.length !== 4) buildCards();
@@ -200,6 +208,7 @@ function buildCards() {
   }));
 }
 
+const ccName = (n) => `CC${n}` + ({ 1: ' Modulation', 2: ' Breath', 11: ' Expression' }[n] || '');
 const COLORS = ['#f0a546', '#73b8ff'];
 function canvas(cv, w, h) {
   const r = window.devicePixelRatio || 1;
@@ -221,7 +230,7 @@ function trace(g, pts, x, y, endT) {
 const lengthOf = (...ls) => Math.max(0.5, ls.reduce((m, l) => l.notes.reduce((q, n) => Math.max(q, n.e), m), 0));
 
 function thumb(cv, orig, vari) {
-  const w = cv.clientWidth, h = cv.clientHeight, g = canvas(cv, w, h), num = orig.cc.some((c) => c.n === 1) ? 1 : 11, len = lengthOf(orig, vari);
+  const w = cv.clientWidth, h = cv.clientHeight, g = canvas(cv, w, h), num = [1, 2, 11].find((n) => orig.cc.some((c) => c.n === n)) ?? orig.cc[0]?.n, len = lengthOf(orig, vari);
   const ls = [orig, vari];
   if (orig.cc.length) {
     let lo = 127, hi = 0;
@@ -237,19 +246,25 @@ let geo = { len: 1, w: 1 };
 const xOf = (s) => 6 + (s / geo.len) * (geo.w - 12);
 function draw() {
   if (!data || $('work').hidden) return;
-  const view = $('view'), H = Math.max(110, view.clientHeight - ($('zoom').value > 1 ? 14 : 2)), W = Math.min(14000, Math.round(view.clientWidth * +$('zoom').value)), cv = $('cv');
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  const g = canvas(cv, W, H), ls = [data[fileIdx].original, data[fileIdx].variants[varIdx]];
-  geo = { len: lengthOf(...ls), w: W };
+  const ls = [data[fileIdx].original, data[fileIdx].variants[varIdx]];
   // Only show lanes that contain something
-  const lanes = [[1, 'CC1 Modulation'], [11, 'CC11 Expression']].filter(([n]) => ls[0].cc.some((c) => c.n === n));
+  const lanes = [...new Set(ls[0].cc.map((c) => c.n))].sort((a, b) => a - b).map((n) => [n, ccName(n)]);
+  if (S.varyVel) lanes.push(['vel', t('velocity')]);
   lanes.push([0, t('noteLane')]);
+  const view = $('view'), H = Math.max(lanes.length * (lanes.length > 3 ? 74 : 36), view.clientHeight - ($('zoom').value > 1 ? 14 : 2)), W = Math.min(14000, Math.round(view.clientWidth * +$('zoom').value)), cv = $('cv');
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const g = canvas(cv, W, H);
+  geo = { len: lengthOf(...ls), w: W };
   const h = H / lanes.length;
   lanes.forEach(([num, title], row) => {
     const top = row * h;
     g.globalAlpha = 1;
     if (row) { g.fillStyle = '#2f3544'; g.fillRect(0, top, W, 1); }
-    if (num) {
+    if (num === 'vel') {
+      // Stems: thin original, dot for the variation
+      const y = (v) => top + h - 6 - (v / 127) * (h - 28);
+      ls.forEach((l, i) => { g.fillStyle = COLORS[i]; for (const n of l.notes) { const x = xOf(n.s) + i * 3; g.globalAlpha = 0.55; g.fillRect(x, y(n.v), 1.5, y(0) - y(n.v)); g.globalAlpha = 1; g.fillRect(x - 1.5, y(n.v) - 1.5, 4.5, 3); } });
+    } else if (num) {
       const y = (v) => top + h - 8 - (v / 127) * (h - 30);
       g.fillStyle = '#1b1f29'; for (const v of [0, 64, 127]) g.fillRect(0, y(v), W, 1);
       ls.forEach((l, i) => { g.strokeStyle = COLORS[i]; g.lineWidth = i ? 2 : 1.5; g.globalAlpha = i ? 1 : 0.8; for (const p of curvesOf(l, num)) trace(g, p, xOf, y, geo.len); });

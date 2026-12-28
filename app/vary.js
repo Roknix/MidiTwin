@@ -3,6 +3,7 @@ const { notesOf, tempoMap, isOn, isOff } = require('./midi');
 const { rng, addSoft, clamp, smooth } = require('./util');
 const { shape, createHand } = require('./shape');
 const { createSway, placeBreaths, dip } = require('./breath');
+const { varyVelocity } = require('./velocity');
 
 // Starting values are estimates and meant to be tuned by ear.
 const BASE = { noteMs: 14 };
@@ -13,18 +14,25 @@ const GROUPS = {
   amateur: { time: 1.8, curve: 1.5 }, soloist: { time: 1, curve: 1.4 }
 };
 const MAX_NOTE_MS = 60;
+const DEFAULT_CCS = [1, 2, 11], DYNAMICS = [1, 2, 11];
+// Bank select, data entry, volume, pan, pedals, RPN and channel mode are deliberate decisions or switches
+const canVary = (cc) => ![0, 6, 7, 10, 32, 38].includes(cc) && !(cc >= 64 && cc <= 69) && !(cc >= 96 && cc <= 101) && cc < 120;
 
 function vary(song, opt, seed) {
-  if (opt.lockNotes && opt.lockCC && !opt.breaths) return structuredClone(song);
+  if (opt.lockNotes && opt.lockCC && !opt.breaths && !opt.varyVel) return structuredClone(song);
   // Separate random sources: switching note timing on or off does not change the curves
   const rand = rng(seed), signed = () => rand() * 2 - 1, curveRand = rng(seed ^ 0x5bd1e995);
   const wild = opt.strength === 'random';
   const pick = (v) => (wild ? curveRand() * 1.4 - 0.7 : v || 0);
   const bias = { onset: pick(opt.onset), rise: pick(opt.rise), range: pick(opt.range), level: pick(opt.level) };
+  const velBias = wild ? rng(seed ^ 0x3c6ef372)() * 1.2 - 0.6 : opt.velLevel || 0;
+  const ccs = new Set((opt.ccs || DEFAULT_CCS).filter(canVary));
+  let velVaried = 0, velTotal = 0;
   const noteBias = wild ? signed() : opt.noteOnset || 0;
   const group = GROUPS[opt.group] || GROUPS.semi, k = STRENGTH[opt.strength] ?? 1;
   const noteMs = Math.min(MAX_NOTE_MS * 0.75, BASE.noteMs * k * group.time * (opt.noteAmount ?? 1));
   const c = Math.min(4.5, (CURVE[opt.strength] ?? 1.4) * group.curve * (opt.curveAmount ?? 1));
+  const vc = Math.min(4.5, (CURVE[opt.strength] ?? 1.4) * group.curve * (opt.velAmount ?? 1));
   const map = tempoMap(song, opt.bpm || 120);
   const near = Math.max(1, Math.round(song.ppq / 32));
 
@@ -136,16 +144,16 @@ function vary(song, opt, seed) {
       return sways.get(ch);
     };
 
-    // Controllers, pitch bend etc. follow the notes; CC1/CC11 are varied on top
+    // Controllers, pitch bend etc. follow the notes; the selected CCs are varied on top
     const curves = new Map();
     for (const e of copy) {
       if (e.status === undefined || isOn(e) || isOff(e)) continue;
       const cc = (e.status & 0xf0) === 0xb0 ? e.data[0] : -1;
       const key = `${e.status}:${cc >= 0 ? cc : ''}`;
-      if (!curves.has(key)) curves.set(key, { ch: e.status & 15, cc, shaped: (cc === 1 || cc === 11) && !opt.lockCC, events: [] });
+      if (!curves.has(key)) curves.set(key, { ch: e.status & 15, cc, shaped: ccs.has(cc) && !opt.lockCC, events: [] });
       curves.get(key).events.push(e);
     }
-    const hands = new Map();
+    const hands = new Map(), deltas = new Map();
     const starts = [...notes].sort((x, y) => x.start - y.start);
     for (const curve of curves.values()) {
       const own = byCh.get(curve.ch) || [];
@@ -158,10 +166,10 @@ function vary(song, opt, seed) {
         return a.offset + ((b.offset - a.offset) * (tick - a.tick)) / (b.tick - a.tick);
       };
       if (curve.shaped) {
-        if (!hands.has(curve.ch)) hands.set(curve.ch, createHand(curveRand));
+        if (!hands.has(curve.ch)) hands.set(curve.ch, createHand((seed ^ 0x1b873593) + tr * 97 + curve.ch * 11));
         const pts = curve.events.map((e) => ({ ms: map.ms(e.tick), v: e.data[1] }));
-        const values = shape(pts, c, bias, hands.get(curve.ch), curveRand);
-        const sway = opt.sway ? swayOf(curve.ch, pts) : null, depth = 11 * (opt.swayAmount ?? 1) * (curve.cc === 11 ? 0.6 : 1), rests = breaths.get(curve.ch) || [];
+        const values = shape(pts, c, bias, hands.get(curve.ch), rng((seed ^ 0x5bd1e995) + tr * 977 + curve.ch * 131 + curve.cc * 7919));
+        const dynamic = DYNAMICS.includes(curve.cc), sway = opt.sway && dynamic ? swayOf(curve.ch, pts) : null, depth = 11 * (opt.swayAmount ?? 1) * (curve.cc === 11 ? 0.6 : 1), rests = (dynamic && breaths.get(curve.ch)) || [];
         curve.events.forEach((e, i) => {
           let v = values[i];
           if (v > 0) {
@@ -171,6 +179,9 @@ function vary(song, opt, seed) {
           }
           e.data[1] = v;
         });
+        // Remember the difference for the velocities (CC1 first, then CC2, then CC11)
+        const known = deltas.get(curve.ch);
+        if (dynamic && (!known || curve.cc < known.cc)) deltas.set(curve.ch, { cc: curve.cc, ms: pts.map((p) => p.ms), d: pts.map((p, i) => curve.events[i].data[1] - p.v) });
       }
       let last = 0;
       const times = curve.events.map((e) => (last = Math.max(last, Math.round(e.tick + follow(e.tick)), 0)));
@@ -187,6 +198,19 @@ function vary(song, opt, seed) {
       for (const e of curve.events) { e.tick = e.newTick; delete e.newTick; }
     }
 
+    for (const [ch, line] of byCh) {
+      velTotal += line.reduce((s, o) => s + o.notes.length, 0);
+      if (!opt.varyVel) continue;
+      const curve = deltas.get(ch);
+      let q = 0;
+      const curveDelta = (ms) => {
+        if (!curve) return 0;
+        while (q + 1 < curve.ms.length && curve.ms[q + 1] <= ms) q++;
+        return curve.d[q];
+      };
+      velVaried += varyVelocity(line, { ms: map.ms, near, amount: vc, bias: velBias, legato: !!opt.velLegato, curveDelta, seed: (seed ^ 0x6a09e667) + tr * 977 + ch * 13 });
+    }
+
     // Stable order: note off, then controllers etc., then note on; end of track last
     const rank = (e) => (e.meta === 0x2f ? 3 : e.zero ? 2.5 : isOff(e) ? (e.tick === 0 ? 1 : 0) : isOn(e) ? 2 : 1);
     for (const n of all) if (n.end === n.start) n.off.zero = true;
@@ -196,6 +220,6 @@ function vary(song, opt, seed) {
     for (const e of copy) { delete e.src; delete e.zero; }
     return copy;
   });
-  return { format: song.format, ppq: song.ppq, tracks };
+  return { format: song.format, ppq: song.ppq, tracks, velocity: { varied: velVaried, total: velTotal } };
 }
-module.exports = { vary };
+module.exports = { vary, canVary };

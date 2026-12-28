@@ -10,7 +10,8 @@ Doubling a line, for example an octave higher or on a second library, often soun
 
 ## Features
 
-- Varies **CC1 (modulation)** and **CC11 (expression)** swell by swell: entry, rise, peak and level differ a little every time
+- Varies **CC1 (modulation)**, **CC2 (breath)** and **CC11 (expression)** swell by swell: entry, rise, peak and level differ a little every time. Other controllers in the file can be added with a click
+- Optional **velocity** variation with a tendency instead of plain random values: notes drift together, accents are kept, legato notes are left out by default
 - Optional small **note timing** shifts that keep legato overlaps intact
 - **Keyswitches** and controllers stay in front of the note they belong to
 - Three levels of control: pick a preset, set the amount, open the details if you need them
@@ -50,7 +51,8 @@ npm run build:win    # creates dist/MidiHum-win32-x64
 | --- | --- |
 | `app/midi.js` | reads and writes standard MIDI files |
 | `app/vary.js` | note timing, legato, keyswitches, puts a variation together |
-| `app/shape.js` | shapes the CC1 and CC11 curves |
+| `app/shape.js` | shapes the controller curves |
+| `app/velocity.js` | velocity variation |
 | `app/breath.js` | orchestral swells and wind breaths |
 | `app/session.js` | loaded files and output |
 | `app/renderer.js`, `app/synth.js`, `app/i18n.js` | interface, preview synth, texts |

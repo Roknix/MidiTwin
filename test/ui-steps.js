@@ -18,6 +18,10 @@ async function selfTest(paths, language, shot) {
   $('mine').querySelector('div').lastChild.click(); ok(!Object.keys(mine()).includes('Test'), 'delete preset');
   preset(4); await wait(250); ok(S.breaths, 'winds'); preset(1); await wait(250);
   $('varyNotes').click(); await wait(250); ok(JSON.stringify(data[0].variants[0].notes) === JSON.stringify(data[0].original.notes), 'notes locked'); ok($('noteAmount').disabled, 'greyed out');
+  $('varyVel').click(); await wait(250); ok(data[0].velocity.varied > 0 && data[0].velocity.varied < data[0].velocity.total, 'legato left out');
+  ok(JSON.stringify(data[2].variants[0].notes.map((n) => n.v)) !== JSON.stringify(data[2].original.notes.map((n) => n.v)), 'velocity varies');
+  ok(data[2].original.cc.every((c) => c.n === 2), 'CC2 preselected, CC21 not'); const chip = () => [...$('ccs').children].find((b) => b.textContent === 'CC21');
+  chip().click(); await wait(250); ok(data[2].original.cc.some((c) => c.n === 21), 'CC21 selectable'); chip().click(); await wait(250); $('varyVel').click(); await wait(250);
   mode = 'both'; toggle(); await wait(900); const p1 = synth.position(); ok(p1 > 0.4 && p1 < 1.5, 'position ' + p1);
   $('mode').children[1].click(); await wait(200); const p2 = synth.position(); ok(p2 >= p1 && p2 < p1 + 0.8, 'seamless ' + p1 + ' ' + p2);
   $('cards').children[2].click(); $('level').value = 0.5; $('level').oninput(); await wait(400); ok(playing && synth.position() > p2, 'slider during playback');
@@ -28,6 +32,7 @@ async function selfTest(paths, language, shot) {
   setLanguage(language);
   for (const e of document.querySelectorAll('[data-t],[data-hint]')) for (const k of [e.dataset.t, e.dataset.hint]) if (k) ok(k in TEXT.en && k in TEXT.de, 'text ' + k);
   for (const k of new Set([...Object.keys(TEXT.en), ...Object.keys(TEXT.de)])) ok(k in TEXT.en && k in TEXT.de, 'translation ' + k);
+  if (shot === 'velocity') { $('varyVel').click(); await wait(250); $('files').children[2].click(); }
   if (shot === 'detail') { $('dCurves').open = true; $('strength').children[2].click(); $('rise').value = -0.5; $('rise').oninput(); $('varyNotes').click(); await wait(300); $('noteAmount').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 120, clientY: $('noteAmount').getBoundingClientRect().top })); }
   await wait(200);
   ok(document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight, 'overflow');

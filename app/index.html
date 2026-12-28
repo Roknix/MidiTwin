@@ -24,7 +24,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);display:flex;fl
 #saveBox{margin-top:8px}#presetName{width:100%}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px}
 .seg button{flex:1;background:none;border:1px solid transparent;padding:5px 6px;white-space:nowrap}
-section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+section{border-top:1px solid var(--line);margin-top:11px;padding-top:10px}
 .sw{display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:600}.sw.sub{font-weight:400;margin:7px 0}
 .sw input{appearance:none;width:32px;height:18px;border-radius:9px;background:#3a4152;margin:0;position:relative;cursor:pointer;flex:none}
 .sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#c5cad6;transition:left .12s}
@@ -48,7 +48,7 @@ body.over #empty,body.over #work{outline:2px solid var(--blue);outline-offset:4p
 .card:hover{border-color:#56607a}.card canvas{width:100%;height:52px;display:block;margin:4px 0}
 .card .cap{display:flex;justify-content:space-between;gap:6px;font-weight:600}.card small{color:var(--dim);font-weight:400;white-space:nowrap}
 #play{min-width:104px;font-weight:600}
-#view{flex:1;overflow-x:auto;overflow-y:hidden;background:#0d0f14;border:1px solid var(--line);border-radius:10px;min-height:170px;position:relative}
+#view{flex:1;overflow:auto;background:#0d0f14;border:1px solid var(--line);border-radius:10px;min-height:170px;position:relative}
 #cv{display:block}#head{position:absolute;top:0;bottom:0;width:1px;background:#fff;pointer-events:none}
 .key::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
 #tip{position:fixed;max-width:280px;background:#0a0c10;border:1px solid #56607a;border-radius:7px;padding:7px 10px;font-size:12.5px;pointer-events:none;z-index:9}
@@ -56,6 +56,7 @@ body.over #empty,body.over #work{outline:2px solid var(--blue);outline-offset:4p
 @media(max-width:1000px){body{grid-template-columns:270px 1fr}.row{gap:6px}}
 @media(max-height:760px){#view{min-height:120px}main{gap:8px}#work{gap:8px}.card canvas{height:40px}}
 .card .cap span{white-space:nowrap}.card small{overflow:hidden;text-overflow:ellipsis}
+#ccs{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}#ccs button{padding:2px 9px;border-radius:12px;font-size:12px}#ccs button:not(.on){color:var(--dim)}
 </style></head><body>
 <aside>
   <div id="panel">
@@ -66,7 +67,8 @@ body.over #empty,body.over #work{outline:2px solid var(--blue);outline-offset:4p
 
     <section data-needs="any"><div class="head" data-t="strength"></div><div class="seg" id="strength"></div></section>
 
-    <section><label class="sw"><input type="checkbox" id="varyCC"><span data-t="curves"></span><small class="dim" data-t="curvesSub"></small></label>
+    <section><label class="sw"><input type="checkbox" id="varyCC"><span data-t="curves"></span></label>
+      <div id="ccs" data-needs="cc" data-hint="hintCCs"></div>
       <div data-slider="curveAmount"></div>
       <details id="dCurves"><summary><span data-t="details"></span><i data-t="changed" hidden></i></summary>
         <div data-slider="onset"></div><div data-slider="rise"></div><div data-slider="range"></div><div data-slider="level"></div></details></section>
@@ -74,6 +76,11 @@ body.over #empty,body.over #work{outline:2px solid var(--blue);outline-offset:4p
     <section><label class="sw"><input type="checkbox" id="varyNotes"><span data-t="timing"></span><small class="dim" data-t="timingSub"></small></label>
       <div data-slider="noteAmount"></div>
       <details id="dNotes"><summary><span data-t="details"></span><i data-t="changed" hidden></i></summary><div data-slider="noteOnset"></div></details></section>
+
+    <section><label class="sw" data-hint="hintVelocity"><input type="checkbox" id="varyVel"><span data-t="velocity"></span><small class="dim" id="velInfo"></small></label>
+      <div data-slider="velAmount"></div>
+      <details id="dVel"><summary><span data-t="details"></span><i data-t="changed" hidden></i></summary><div data-slider="velLevel"></div>
+        <label class="sw sub" data-needs="vel" data-hint="hintVelLegato"><input type="checkbox" id="velLegato"><span data-t="velLegato"></span></label></details></section>
 
     <section><div class="head" data-t="breathing" style="margin-bottom:2px"></div>
       <label class="sw sub" data-needs="cc" data-hint="hintSway"><input type="checkbox" id="sway"><span data-t="sway"></span></label>
