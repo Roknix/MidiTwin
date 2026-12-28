@@ -53,7 +53,7 @@ function createSession(outDir) {
         f.out = Array.from({ length: VARIANTS }, (_x, v) => ({
           song: vary(f.song, opt, (seed * 1009 + v * 31 + i * 7919) >>> 0), name: `${f.name}_F${i + 1}_V${v + 1}_${seed}_${tag}.mid`
         }));
-        const original = view(f.song, bpm, keyBelow, keyAbove, ccs, opt.ramps ?? true);
+        const original = view(f.song, bpm, keyBelow, keyAbove, ccs, opt.resolution !== 'off');
         return { original, velocity: f.out[0].song.velocity, keyswitches: f.info.notes - original.notes.length, variants: f.out.map((o) => view(o.song, bpm, keyBelow, keyAbove, ccs)) };
       });
     },

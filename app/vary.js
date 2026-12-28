@@ -16,6 +16,8 @@ const GROUPS = {
   amateur: { time: 1.8, curve: 1.5, uneven: 1.35 }, soloist: { time: 1, curve: 1.4, uneven: 0.8 }
 };
 const MAX_NOTE_MS = 60;
+// Resolution of rebuilt ramps: a filled point is written once the value has moved this far
+const RESOLUTION = { high: 1, medium: 2, low: 4 };
 const DEFAULT_CCS = [1, 2, 11], DYNAMICS = [1, 2, 11];
 // Bank select, data entry, volume, pan, pedals, RPN and channel mode are deliberate decisions or switches
 const canVary = (cc) => ![0, 6, 7, 10, 32, 38].includes(cc) && !(cc >= 64 && cc <= 69) && !(cc >= 96 && cc <= 101) && cc < 120;
@@ -157,7 +159,8 @@ function vary(song, opt, seed) {
       if (!curves.has(key)) curves.set(key, { ch: e.status & 15, cc, shaped: ccs.has(cc) && !opt.lockCC, events: [] });
       curves.get(key).events.push(e);
     }
-    if (opt.ramps ?? true) for (const curve of curves.values()) {
+    const grain = RESOLUTION[opt.resolution ?? 'high'];
+    if (grain) for (const curve of curves.values()) {
       if (curve.cc < 0 || !canVary(curve.cc)) continue;
       const { status } = curve.events[0];
       let last = -1;
@@ -210,11 +213,15 @@ function vary(song, opt, seed) {
         bound = Math.min(bound, times[i]);
         curve.events[i].newTick = bound;
       }
-      // Filled points that do not change the value are not needed
-      let value = -1;
+      // Leave out filled points that hardly change the value, points of the file always stay
+      let value = -99;
       for (const e of curve.events) {
         e.tick = e.newTick; delete e.newTick; delete e.exact;
-        if (e.filled) { delete e.filled; if (e.data[1] !== value) copy.push(e); }
+        if (e.filled) {
+          delete e.filled;
+          if (Math.abs(e.data[1] - value) < grain) continue;
+          copy.push(e);
+        }
         value = e.data[e.data.length - 1];
       }
     }

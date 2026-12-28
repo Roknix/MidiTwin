@@ -16,7 +16,7 @@ Doubling a line, for example an octave higher or on a second library, often soun
 - Optional small **note timing** shifts that keep legato overlaps intact
 - **Keyswitches** and controllers stay in front of the note they belong to
 - Three levels of control: pick a preset, set the amount, open the details if you need them
-- Rebuilds the **smooth ramps** that get lost when a DAW exports controller curves as coarse single values
+- Rebuilds the **smooth ramps** that get lost when a DAW exports controller curves as coarse single values, in a selectable resolution
 - Optional **orchestral swells** and **wind breaths**
 - Four variations at a time, side by side with the original, with a simple preview synth
 - Several files at once, each with its own variation

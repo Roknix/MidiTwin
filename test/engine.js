@@ -1,7 +1,7 @@
 const assert = require('assert');
 const M = require('../app/midi'), full = require('../app/vary').vary,  { rng } = require('../app/util');
 // Most tests compare event by event, so filled ramps are off there and tested separately
-const vary = (z, o, s) => full(z, { ramps: false, ...o }, s);
+const vary = (z, o, s) => full(z, { resolution: 'off', ...o }, s);
 const on = (tick, p, ch = 0) => ({ tick, status: 0x90 | ch, data: [p, 90] });
 const off = (tick, p, ch = 0) => ({ tick, status: 0x80 | ch, data: [p, 0] });
 const cc = (tick, n, v, ch = 0) => ({ tick, status: 0xb0 | ch, data: [n, v] });
@@ -238,6 +238,10 @@ console.log('ok curves');
     assert(l.every((e) => Number.isInteger(e.data[1]) && e.data[1] >= 0 && e.data[1] <= 127)); assert.deepStrictEqual(M.write(M.parse(M.write(z))), M.write(z));
   }
   assert(fineStep <= 3, 'variation steps ' + fineStep);
+  // Lower resolutions write fewer points with larger steps, the notes stay the same
+  { const count = {}, size = {}; for (const resolution of ['high', 'medium', 'low', 'off']) { const l = line(full(L, { strength: 'medium', ccs: [1], resolution }, 4)); count[resolution] = l.length; size[resolution] = step(l); }
+    assert(count.high > 1.4 * count.medium && count.medium > 1.2 * count.low && count.low > count.off && count.off === raw.length, JSON.stringify(count)); assert(size.high <= 3 && size.medium <= 5 && size.low <= 9 && size.off > size.low, JSON.stringify(size));
+    console.log('points', JSON.stringify(count), 'largest step', JSON.stringify(size)); }
   // One value per note is a deliberate step, and so is a jump inside a dense curve
   const steps = fillRamps([0, 1, 2, 3, 4, 5].map((i) => ({ ms: i * 500, v: 60 + i * 5 }))); assert.strictEqual(steps.length, 6);
   const jump = fillRamps([[0, 40], [20, 41], [40, 42], [60, 90], [80, 91], [100, 92]].map(([ms, v]) => ({ ms, v }))); assert(!jump.some((p) => p.v > 42.5 && p.v < 89.5));

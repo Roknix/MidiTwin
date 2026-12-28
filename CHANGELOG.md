@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- The resolution of rebuilt curves can be selected under File & keyswitches: High (default), Medium, Low or File (no added points)
+
 ## 1.5.0
 
-- Curves are no longer coarse staircases after the round trip. DAWs such as Cubase export ramps as few single values, MidiTwin now rebuilds the smooth line in fine steps. Can be switched off under File & keyswitches > Smooth ramps
+- Curves are no longer coarse staircases after the round trip. DAWs such as Cubase export ramps as few single values, MidiTwin now rebuilds the smooth line in fine steps.
 - The original is shown and played with ramps as well
 
 ## 1.4.0
