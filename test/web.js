@@ -17,7 +17,7 @@ const report = (good, ...text) => { console.log(good ? 'ok' : 'FAIL', ...text); 
   const reference = createSession(); reference.load(demo);
   for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['chrome']) {
     const engine = name === 'chrome' ? 'chromium' : name;
-    const browser = await playwright[engine].launch({ channel: name === 'chrome' ? 'chrome' : undefined, args: engine === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : [], firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } });
+    const browser = await playwright[engine].launch({ channel: name === 'chrome' ? 'chrome' : undefined, });
     for (const [kind, url] of [['file', pathToFileURL(page0).href], ['server', `http://127.0.0.1:${server.address().port}/`]]) {
       const context = await browser.newContext({ viewport: { width: 1220, height: 820 }, acceptDownloads: true });
       const page = await context.newPage(), errors = [], requests = [], downloads = [];
@@ -30,6 +30,12 @@ const report = (good, ...text) => { console.log(good ? 'ok' : 'FAIL', ...text); 
       await page.evaluate(`(() => { ${toFiles} })()`);
       await page.evaluate(`window.selfTest = (() => { ${steps}; return selfTest; })()`);
       errors.length = 0;
+      // Sound starts with a real click, as browsers demand it
+      await page.click('#tryExample'); await page.click('#play'); await page.waitForTimeout(900);
+      const heard = await page.evaluate('synth.position()');
+      report(heard > 0.3, name, kind, 'plays after a click', heard);
+      await page.click('#play');
+      await page.evaluate("files = []; data = null; render()");
       for (const [shot, lang, width, height] of [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['small', 'de', 900, 640], ['help', 'en', 1220, 820]]) {
         await page.setViewportSize({ width, height });
         const problems = await page.evaluate(`selfTest(window.demoFiles, '${lang}', '${shot}')`);

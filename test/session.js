@@ -16,4 +16,11 @@ for (const f of ['session', 'midi', 'vary', 'shape', 'uneven', 'breath', 'veloci
 }
 const demo = s.load([require('../app/example').example()]); assert(demo.changed && demo.files[0].ccs[1] > 50 && demo.files[0].notes === 16);
 const p = s.generate({ strength: 'medium', group: 'semi' }, 1)[0]; assert(p.variants.every((x) => x.notes.length === 16)); assert.strictEqual(p.keyswitches, 0);
-console.log('ok session');
+// Every system must write exactly the same files. If a change alters results on purpose, update the value and the changelog
+const sum = require('crypto').createHash('sha256');
+for (const strength of ['subtle', 'medium', 'high', 'random']) for (const group of ['pro', 'semi', 'amateur', 'soloist']) for (const seed of [1, 77, 4242]) {
+  s.generate({ strength, group, varyVel: true, sway: true, breaths: true }, seed);
+  for (let v = 0; v < 4; v++) sum.update(s.output(0, v)[0].data);
+}
+assert.strictEqual(sum.digest('hex').slice(0, 16), '75a534d46ca5a263');
+console.log('ok session, same result on every system');
