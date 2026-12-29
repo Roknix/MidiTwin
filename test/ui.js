@@ -11,7 +11,7 @@ const out = path.join(__dirname, 'output');
 const saveDir = fs.mkdtempSync(path.join(os.tmpdir(), 'miditwin-save-'));
 dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: path.join(saveDir, 'single-' + o.defaultPath) });
 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [saveDir] });
-const runs = [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['velocity', 'en', 1220, 820], ['small', 'de', 900, 640]];
+const runs = [['empty', 'en', 1220, 820], ['main', 'en', 1220, 820], ['detail', 'de', 1220, 820], ['velocity', 'en', 1220, 820], ['small', 'de', 900, 640], ['help', 'de', 1220, 820]];
 
 app.once('browser-window-created', (_e, win) => {
   const errors = [];

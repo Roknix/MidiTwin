@@ -5,6 +5,8 @@ const store = {
   set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* still usable without storage */ } }
 };
 
+const SOURCE = 'https://github.com/Roknix/MidiTwin';
+
 // ---------- Settings: preset -> amount -> details ----------
 const SLIDERS = {
   curveAmount: { def: 100, needs: 'cc', hint: 'hintAmount', text: 'amount' }, noteAmount: { def: 100, needs: 'notes', hint: 'hintAmount', text: 'amount' }, swayAmount: { def: 100, needs: 'cc', text: 'swayAmount' },
@@ -77,8 +79,8 @@ async function generate() {
 }
 function roll() { history.push(seed()); $('seed').value = 1 + Math.floor(Math.random() * 999999); return generate(); }
 
-async function load(paths) {
-  const res = await window.api.load(paths);
+async function load(paths) { return loaded(await window.api.load(paths)); }
+async function loaded(res) {
   errors = res.errors;
   if (!res.changed) return render();
   stopPlay();
@@ -105,12 +107,12 @@ for (const id of SWITCHES) $(id).onchange = () => change({ [id]: $(id).checked }
 for (const [id, [lo, hi, def]] of Object.entries(NUMBERS)) $(id).onchange = () => change({ [id]: $(id).value === '' ? def : Math.max(lo, Math.min(hi, Math.round(+$(id).value))) });
 
 function segments(box, keys, current, pick) {
-  box.replaceChildren(...keys.map((k) => el('button', { textContent: t(k), className: k === current ? 'on' : '', onclick: () => pick(k) })));
+  box.replaceChildren(...keys.map((k) => el('button', { textContent: t(k), className: k === current ? 'on' : '', ariaPressed: k === current, onclick: () => pick(k) })));
 }
 
 function renderPanel() {
   $('presets').replaceChildren(...Object.keys(BUILTIN).map((k) => {
-    const b = el('button', { textContent: t(k), className: k === active ? 'on' : '', onclick: () => choosePreset(k) });
+    const b = el('button', { textContent: t(k), className: k === active ? 'on' : '', ariaPressed: k === active, onclick: () => choosePreset(k) });
     b.dataset.hint = 'hint' + k[0].toUpperCase() + k.slice(1);
     return b;
   }));
@@ -176,6 +178,7 @@ $('back').onclick = () => { $('seed').value = history.pop(); generate(); };
 $('seed').onchange = () => { $('seed').value = seed(); generate(); };
 
 // ---------- Right side ----------
+const web = window.api.platform === 'web', canDrag = !web || window.api.canDrag;
 function render() {
   const list = errors.map((e) => (e.file ? `${e.file}: ` : '') + t(e.code in TEXT.en ? e.code : 'failed'));
   if (files.length && !S.varyCC && !S.varyNotes && !S.varyVel && !S.breaths) list.push(t('bothOff'));
@@ -186,15 +189,15 @@ function render() {
   $('go').disabled = !files.length; $('back').disabled = !history.length;
   $('play').textContent = t(playing ? 'stop' : 'play');
   segments($('mode'), ['original', 'variant', 'both'], mode, (k) => { mode = k; render(); if (playing) startPlay(synth.position() ?? 0); });
-  $('allBox').hidden = files.length < 2; $('save').hidden = !data; $('saveAll').hidden = !data || files.length < 2;
-  $('save').textContent = t('save'); $('saveAll').textContent = t('saveAll');
+  $('allBox').hidden = files.length < 2; $('saveAll').hidden = files.length < 2;
+  $('save').textContent = t('save', varIdx + 1); $('saveAll').textContent = t('saveAll');
   $('files').replaceChildren(...files.map((f, i) => el('button', { textContent: f.name, title: `${t('notesCount', f.notes)} ${Object.entries(f.ccs).map(([n, c]) => ` · CC${n}: ${c}`).join('')}`, className: i === fileIdx ? 'on' : '',
     onclick: () => { fileIdx = i; startAt = 0; stopPlay(); renderPanel(); render(); } })));
   if (!data) return $('cards').replaceChildren();
   if ($('cards').children.length !== 4) buildCards();
   [...$('cards').children].forEach((c, v) => {
     c.classList.toggle('on', v === varIdx);
-    c.querySelector('span').textContent = `${t('variation')} ${v + 1}`; c.querySelector('small').textContent = '⇧ ' + t('dragHint');
+    c.querySelector('span').textContent = `${t('variation')} ${v + 1}`; c.querySelector('small').textContent = canDrag ? '⇧ ' + t(web ? 'dragHintWeb' : 'dragHint') : '';
     thumb(c.querySelector('canvas'), data[fileIdx].original, data[fileIdx].variants[v]);
   });
   draw();
@@ -202,12 +205,17 @@ function render() {
 
 function buildCards() {
   $('cards').replaceChildren(...[0, 1, 2, 3].map((v) => {
-    const card = el('div', { className: 'card', draggable: true, tabIndex: 0 }, el('div', { className: 'cap' }, el('span'), el('small')), el('canvas'));
-    card.dataset.hint = 'hintCard';
+    const card = el('div', { className: 'card', draggable: canDrag, tabIndex: 0 }, el('div', { className: 'cap' }, el('span'), el('small')), el('canvas'));
+    card.dataset.hint = !canDrag ? 'hintCardClick' : web ? 'hintCardWeb' : 'hintCard';
     const pick = () => { varIdx = v; render(); if (playing && mode !== 'original') startPlay(synth.position() ?? 0); };
     card.onclick = pick;
     card.onkeydown = (e) => { if (e.key === 'Enter') pick(); };
-    card.ondragstart = (e) => { e.preventDefault(); if (busy || !data) return; varIdx = v; $('tip').hidden = true; window.api.drag(fileIdx, v); };
+    card.ondragstart = (e) => {
+      if (busy || !data) return e.preventDefault();
+      varIdx = v; $('tip').hidden = true;
+      if (web) return window.api.dragOut(e, fileIdx, v);
+      e.preventDefault(); window.api.drag(fileIdx, v);
+    };
     return card;
   }));
 }
@@ -277,7 +285,7 @@ function draw() {
       const step = (h - 32) / (hi - lo + 1), bar = Math.max(1.5, Math.min(12, step) / 2);
       ls.forEach((l, i) => { g.fillStyle = COLORS[i]; g.globalAlpha = i ? 1 : 0.8; for (const n of l.notes) g.fillRect(xOf(n.s), top + 26 + (hi - n.p) * step + i * bar, Math.max(2, xOf(n.e) - xOf(n.s) - 1), bar); });
     }
-    g.globalAlpha = 1; g.fillStyle = '#959db0'; g.font = '12px "Segoe UI", sans-serif'; g.fillText(title, 8, top + 16);
+    g.globalAlpha = 1; g.fillStyle = '#959db0'; g.font = '12px "Segoe UI", system-ui, sans-serif'; g.fillText(title, 8, top + 16);
   });
   placeHead();
 }
@@ -321,10 +329,11 @@ window.addEventListener('resize', () => { if (data) render(); });
 
 // ---------- Files, language, tooltips ----------
 const loadList = (list) => { const p = [...list].map((f) => window.api.pathOf(f)).filter(Boolean); if (p.length) load(p); };
-window.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('over'); });
+window.addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) document.body.classList.add('over'); });
 window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 window.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('over'); loadList(e.dataTransfer.files); });
 $('browse').onclick = $('replace').onclick = () => $('picker').click();
+$('tryExample').onclick = async () => loaded(await window.api.example());
 $('picker').onchange = () => { loadList($('picker').files); $('picker').value = ''; };
 async function save(button, i) {
   if (busy || !data) return;
@@ -336,14 +345,46 @@ async function save(button, i) {
 }
 $('save').onclick = () => save($('save'), fileIdx);
 $('saveAll').onclick = () => save($('saveAll'), null);
-window.api.onDragFailed(() => { errors = [{ code: 'dragFailed' }]; render(); });
+if (web) {
+  $('webNote').hidden = false; $('source').href = SOURCE; $('version').textContent = window.api.version;
+  if (window.api.imprint) { $('imprint').href = window.api.imprint; $('imprintBox').hidden = false; }
+} else window.api.onDragFailed(() => { errors = [{ code: 'dragFailed' }]; render(); });
+
+// ---------- Help: stays open next to the controls, so they can be tried while reading ----------
+function buildHelp() {
+  const part = (x) => {
+    if (typeof x === 'string') return [el('p', { textContent: x })];
+    if (Array.isArray(x)) return [el('ol', {}, ...x.map((s) => el('li', { textContent: s })))];
+    if (x.terms) return [el('dl', {}, ...x.terms.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]))];
+    const own = web ? x.web : x.desktop;
+    return own ? [el('p', { textContent: own })] : [];
+  };
+  const open = new Set([...$('helpText').querySelectorAll('details[open]')].map((d) => d.dataset.topic));
+  $('helpText').replaceChildren(...HELP[lang].map((h) => {
+    const d = el('details', { open: open.has(h.id) }, el('summary', { textContent: h.title }), ...h.body.flatMap(part));
+    d.dataset.topic = h.id;
+    return d;
+  }), el('p', { className: 'dim', style: 'margin-top:16px' }, `MidiTwin ${window.api.version}, `, el('a', { href: SOURCE, target: '_blank', rel: 'noopener', textContent: t('webSource') })));
+}
+let helpFrom = null;
+function showHelp(topic, from) {
+  helpFrom = from; $('helpBox').hidden = false; $('tip').hidden = true; document.body.classList.add('helping'); render();
+  for (const d of $('helpText').querySelectorAll('details')) { d.open = d.dataset.topic === topic; if (d.open) d.scrollIntoView(); }
+  $('helpTitle').focus({ preventScroll: true });
+}
+function closeHelp() { $('helpBox').hidden = true; document.body.classList.remove('helping'); render(); helpFrom?.focus(); }
+$('help').onclick = () => ($('helpBox').hidden ? showHelp('start', $('help')) : closeHelp());
+$('helpClose').onclick = closeHelp;
+for (const b of document.querySelectorAll('[data-help]')) b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); showHelp(b.dataset.help, b); };
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('helpBox').hidden && e.target.id !== 'presetName') closeHelp(); });
 
 function setLanguage(l) {
   lang = l === 'de' ? 'de' : 'en';
   $('lang').value = lang; document.documentElement.lang = lang; store.set('lang', lang);
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
   $('presetName').placeholder = t('presetName'); $('back').title = t('back');
-  renderPanel(); render();
+  for (const b of document.querySelectorAll('[data-help]')) b.ariaLabel = b.title = t('explain', HELP[lang].find((h) => h.id === b.dataset.help).title);
+  buildHelp(); renderPanel(); render();
 }
 $('lang').onchange = () => setLanguage($('lang').value);
 

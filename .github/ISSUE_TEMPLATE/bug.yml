@@ -24,7 +24,7 @@ body:
   - type: input
     id: setup
     attributes:
-      label: Windows version, DAW and sample library
+      label: MidiTwin version (Windows, Mac or browser), system, DAW and sample library
   - type: textarea
     id: file
     attributes:

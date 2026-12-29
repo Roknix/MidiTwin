@@ -1,7 +1,7 @@
 {
   "name": "miditwin",
   "productName": "MidiTwin",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Turns one MIDI performance into believable second takes",
   "main": "main.js",
   "private": true,

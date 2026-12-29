@@ -1,9 +1,19 @@
-const assert = require('assert'), fs = require('fs'), path = require('path'), M = require('../app/midi');
-const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'miditwin-test-')), s = require('../app/session').createSession(dir);
-assert(s.load(require('./demo').writeDemo(fs.mkdtempSync(path.join(require('os').tmpdir(), 'miditwin-demo-')))).changed);
-const d = s.generate({ strength: 'medium', group: 'semi' }, 5);
-assert.strictEqual(fs.readdirSync(dir).length, 0); assert.strictEqual(d[0].keyswitches, 1);
-const f = s.outFile(1, 2), n = M.notesOf(M.parse(fs.readFileSync(f)).tracks[0]);
-assert.strictEqual(n.length, d[1].variants[2].notes.length + 1); assert(path.basename(f).startsWith('Cello_F2_V3'));
-assert.strictEqual(s.load([f]).changed, false); assert.strictEqual(s.outFile(9, 0), null);
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), M = require('../app/midi');
+const { createSession } = require('../app/session');
+const s = createSession(), files = require('./demo').writeDemo(fs.mkdtempSync(path.join(os.tmpdir(), 'miditwin-demo-'))).map((f) => ({ name: path.basename(f), data: new Uint8Array(fs.readFileSync(f)) }));
+assert(s.load(files).changed);
+const d = s.generate({ strength: 'medium', group: 'semi' }, 5); assert.strictEqual(d[0].keyswitches, 1);
+const [o] = s.output(1, 2), n = M.notesOf(M.parse(o.data).tracks[0]);
+assert.strictEqual(n.length, d[1].variants[2].notes.length + 1); assert(/^Cello_F2_V3_5_[0-9a-f]{5}\.mid$/.test(o.name), o.name);
+assert.strictEqual(s.output(null, 0).length, 3); assert.deepStrictEqual(s.output(9, 0), []);
+assert.strictEqual(s.load([]).changed, false);
+const bad = s.load([{ name: 'a.txt', data: files[0].data }, { name: 'b.mid', data: new Uint8Array(40) }, { name: 'c.mid', error: 'tooBig' }, { name: 'd.mid', data: new Uint8Array(6e6) }]);
+assert.deepStrictEqual(bad.errors.map((e) => e.code), ['notMidi', 'notMidi', 'tooBig', 'tooBig']); assert(!bad.changed && bad.files.length === 3);
+// The shared core must stay free of Node and Electron, otherwise the web app breaks
+for (const f of ['session', 'midi', 'vary', 'shape', 'uneven', 'breath', 'velocity', 'ramps', 'util', 'example']) {
+  const text = fs.readFileSync(path.join(__dirname, '../app', f + '.js'), 'utf8');
+  assert(!/require\('(?!\.\/)|\bBuffer\b|\bprocess\b|__dirname/.test(text), f + ' is not platform independent');
+}
+const demo = s.load([require('../app/example').example()]); assert(demo.changed && demo.files[0].ccs[1] > 50 && demo.files[0].notes === 16);
+const p = s.generate({ strength: 'medium', group: 'semi' }, 1)[0]; assert(p.variants.every((x) => x.notes.length === 16)); assert.strictEqual(p.keyswitches, 0);
 console.log('ok session');

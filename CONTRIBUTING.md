@@ -21,10 +21,11 @@ Please use the issue form. A small MIDI file that shows the problem helps most. 
 
 See the README for setup. Before opening a pull request:
 
-1. Run `npm test` and `npm run test:ui`.
+1. Run `npm test` and `npm run test:ui`. For the web app also `npm run build:web` and `npm run test:web -- chrome`. All systems and browsers are tested automatically in the pull request.
 2. Add a test if you change how variations are calculated.
-3. Add new texts in English and German to `app/i18n.js`. If you do not speak one of them, say so in the pull request.
-4. Keep dependencies out of the app itself, it currently has none besides Electron.
+3. Add new texts in English and German to `app/i18n.js` or `app/help.js`. If you do not speak one of them, say so in the pull request.
+4. Everything except `app/main.js`, `app/preload.js` and `web/bridge.js` is shared by all versions and must not use Node, Electron or browser-specific features.
+5. Keep dependencies out of the app itself, it currently has none besides Electron.
 
 Results must stay reproducible: the same file, settings and variation number always give the same output. If a change alters existing results, mention it in the changelog.
 

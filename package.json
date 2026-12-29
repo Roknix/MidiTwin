@@ -1,17 +1,22 @@
 {
   "name": "miditwin-dev",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Turns one MIDI performance into believable second takes",
   "scripts": {
     "start": "electron app",
     "test": "node test/engine.js && node test/session.js",
     "test:ui": "electron test/ui.js",
-    "build:win": "node scripts/build-win.mjs"
+    "build:win": "node scripts/build-desktop.mjs win32 x64",
+    "test:web": "node test/web.js",
+    "build:mac": "node scripts/build-desktop.mjs darwin arm64 && node scripts/build-desktop.mjs darwin x64",
+    "build:web": "node scripts/build-web.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1"
   },
   "license": "GPL-3.0-or-later",
   "author": "Roknix and contributors"

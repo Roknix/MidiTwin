@@ -1,11 +1,12 @@
 // Reads and writes standard MIDI files. All events are preserved.
-function parse(buf) {
-  if (buf.length < 14 || buf.toString('ascii', 0, 4) !== 'MThd') throw new Error('notMidi');
-  const song = { format: buf.readUInt16BE(8), ppq: buf.readUInt16BE(12), tracks: [] };
+function parse(buf) { // Uint8Array
+  const u16 = (p) => buf[p] * 256 + buf[p + 1], u32 = (p) => u16(p) * 65536 + u16(p + 2), tag = (p) => String.fromCharCode(...buf.subarray(p, p + 4));
+  if (buf.length < 14 || tag(0) !== 'MThd') throw new Error('notMidi');
+  const song = { format: u16(8), ppq: u16(12), tracks: [] };
   if (!song.ppq || song.ppq & 0x8000) throw new Error('smpte');
-  let p = 8 + buf.readUInt32BE(4);
+  let p = 8 + u32(4);
   while (p + 8 <= buf.length) {
-    const id = buf.toString('ascii', p, p + 4), end = p + 8 + buf.readUInt32BE(p + 4);
+    const id = tag(p), end = p + 8 + u32(p + 4);
     p += 8;
     if (end > buf.length) throw new Error('incomplete');
     if (id !== 'MTrk') { p = end; continue; }
@@ -39,10 +40,8 @@ function vlqBytes(v) {
 }
 
 function write(song) {
-  const head = Buffer.alloc(14);
-  head.write('MThd'); head.writeUInt32BE(6, 4); head.writeUInt16BE(song.format, 8);
-  head.writeUInt16BE(song.tracks.length, 10); head.writeUInt16BE(song.ppq, 12);
-  const chunks = [head];
+  const u16 = (v) => [(v >> 8) & 255, v & 255], u32 = (v) => [...u16(v >>> 16), ...u16(v & 65535)];
+  const chunks = [[0x4d, 0x54, 0x68, 0x64, ...u32(6), ...u16(song.format), ...u16(song.tracks.length), ...u16(song.ppq)]]; // MThd
   for (const events of song.tracks) {
     const bytes = [];
     let last = 0;
@@ -54,11 +53,12 @@ function write(song) {
       else bytes.push(e.status);
       for (const x of e.data) bytes.push(x);
     }
-    const h = Buffer.alloc(8);
-    h.write('MTrk'); h.writeUInt32BE(bytes.length, 4);
-    chunks.push(h, Buffer.from(bytes));
+    chunks.push([0x4d, 0x54, 0x72, 0x6b, ...u32(bytes.length)], bytes); // MTrk
   }
-  return Buffer.concat(chunks);
+  const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
 }
 
 const isOn = (e) => e.status !== undefined && (e.status & 0xf0) === 0x90 && e.data[1] > 0;

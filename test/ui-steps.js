@@ -3,7 +3,15 @@ async function selfTest(paths, language, shot) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [], ok = (c, m) => { if (!c) bad.push(m); };
   const cc = () => JSON.stringify(data[0].variants[0].cc), preset = (i) => $('presets').children[i].click();
   Object.assign(S, START); active = 'semi'; $('dCurves').open = false; afterChange();
-  if (shot === 'empty') { setLanguage(language); return bad; }
+  if (shot === 'empty') {
+    setLanguage(language); await wait(2200);
+    ok(HELP.en.length === HELP.de.length && HELP.en.every((h, i) => h.id === HELP.de[i].id && h.body.length === HELP.de[i].body.length && h.body.every((x, k) => (x.terms || []).length === (HELP.de[i].body[k].terms || []).length)), 'help translation');
+    for (const b of document.querySelectorAll('[data-help]')) { b.click(); ok(document.querySelector('#helpText details[open]')?.dataset.topic === b.dataset.help, 'help ' + b.dataset.help); }
+    ok(S.varyCC && S.varyNotes && !S.varyVel, 'help does not switch anything'); $('helpClose').click(); ok($('helpBox').hidden, 'help closed');
+    ok($('empty').scrollHeight <= $('empty').clientHeight, 'start page fits');
+    return bad;
+  }
+  if (shot === 'help') { await loaded(await window.api.example()); ok(files.length === 1 && files[0].name === 'Example', 'example'); setLanguage(language); showHelp('curves'); await wait(300); return bad; }
   await load(paths); ok(files.length === paths.length, 'load');
   preset(1); $('strength').children[1].click(); await wait(300);
   const first = cc();
@@ -23,7 +31,7 @@ async function selfTest(paths, language, shot) {
   ok(data[2].original.cc.every((c) => c.n === 2), 'CC2 preselected, CC21 not'); const chip = () => [...$('ccs').children].find((b) => b.textContent === 'CC21');
   chip().click(); await wait(250); ok(data[2].original.cc.some((c) => c.n === 21), 'CC21 selectable'); chip().click(); await wait(250); $('varyVel').click(); await wait(250);
   const points = () => data[0].variants[0].cc.length, fine = points(); $('resolution').children[3].click(); await wait(250); ok(points() < fine, 'resolution'); $('resolution').children[0].click(); await wait(250); ok(points() === fine, 'resolution back');
-  $('save').click(); await wait(250); ok($('save').textContent === t('saved'), 'save'); $('saveAll').click(); await wait(300); ok($('saveAll').textContent === t('saved'), 'save all');
+  $('save').click(); await wait(250); ok($('save').textContent === t('saved'), 'save'); $('saveAll').click(); await wait(1000); ok($('saveAll').textContent === t('saved'), 'save all');
   mode = 'both'; toggle(); await wait(900); const p1 = synth.position(); ok(p1 > 0.4 && p1 < 1.5, 'position ' + p1);
   $('mode').children[1].click(); await wait(200); const p2 = synth.position(); ok(p2 >= p1 && p2 < p1 + 0.8, 'seamless ' + p1 + ' ' + p2);
   $('cards').children[2].click(); $('level').value = 0.5; $('level').oninput(); await wait(400); ok(playing && synth.position() > p2, 'slider during playback');

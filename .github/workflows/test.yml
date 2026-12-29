@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: Create a release draft with the Windows download
+        description: Create a release draft with all downloads
         type: boolean
         default: false
 
@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  web:
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -27,8 +27,35 @@ jobs:
           node-version: 24
           cache: npm
       - id: version
-        shell: bash
         run: echo "version=$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:web -- chromium firefox webkit
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-web
+          path: test/output
+          retention-days: 7
+      - run: cp dist/web/index.html MidiTwin-web.html
+      - uses: actions/upload-artifact@v7
+        if: inputs.release
+        with:
+          name: release-web
+          path: MidiTwin-web.html
+          retention-days: 3
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci
       - run: npx install-electron
       - run: npm test
@@ -36,7 +63,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: screenshots
+          name: screenshots-windows
           path: test/output
           retention-days: 7
       - run: npm run build:win
@@ -58,22 +85,67 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: inputs.release
         with:
-          name: release
+          name: release-windows
           path: MidiTwin-win-x64.zip
+          retention-days: 3
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron
+      - run: npm test
+      - run: npm run test:ui
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-mac
+          path: test/output
+          retention-days: 7
+      - run: npm run build:mac
+      - name: Check and start the built apps
+        run: |
+          file dist/MidiTwin-darwin-*/MidiTwin.app/Contents/MacOS/MidiTwin
+          dist/MidiTwin-darwin-arm64/MidiTwin.app/Contents/MacOS/MidiTwin & pid=$!
+          sleep 10
+          kill -0 $pid || { echo "MidiTwin closed right after starting"; exit 1; }
+          kill $pid
+      - name: Create ZIPs
+        if: inputs.release
+        run: |
+          for a in arm64 x64; do
+            mv "dist/MidiTwin-darwin-$a" dist/MidiTwin
+            ditto -c -k --keepParent dist/MidiTwin "MidiTwin-mac-$a.zip"
+            rm -rf dist/MidiTwin
+          done
+          mv MidiTwin-mac-arm64.zip MidiTwin-mac-apple-silicon.zip
+          mv MidiTwin-mac-x64.zip MidiTwin-mac-intel.zip
+      - uses: actions/upload-artifact@v7
+        if: inputs.release
+        with:
+          name: release-mac
+          path: MidiTwin-mac-*.zip
           retention-days: 3
 
   # Creates a draft, it is published by hand after a last check. Publishing creates the tag.
   release:
     if: inputs.release
-    needs: windows
+    needs: [web, windows, mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: release
-      - run: gh release create "v$VERSION" MidiTwin-win-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "MidiTwin $VERSION" --generate-notes
+          pattern: release-*
+          merge-multiple: true
+      - run: ls -l && gh release create "v$VERSION" MidiTwin-web.html MidiTwin-win-x64.zip MidiTwin-mac-apple-silicon.zip MidiTwin-mac-intel.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "MidiTwin $VERSION" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.windows.outputs.version }}
+          VERSION: ${{ needs.web.outputs.version }}

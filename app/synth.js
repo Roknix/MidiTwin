@@ -6,6 +6,7 @@ const synth = (() => {
   function play(parts, from = 0, ended = null) {
     onEnd = null; stop(); onEnd = ended;
     ctx = new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume();
     const begin = ctx.currentTime + 0.08, t0 = begin - from, comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
     const queue = [], buses = new Map();

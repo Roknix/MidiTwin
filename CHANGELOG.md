@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0
+
+- **Web app**: the whole program in one HTML file for any current browser. It works offline and uploads nothing
+- **Mac app** for Apple and Intel chips
+- Built-in **help** in English and German, with a question mark next to each group of settings
+- **Try an example** loads a short string line, so you can try MidiTwin without an own file
+- Saving moved next to the playback controls and names the selected variation
+- Results are the same as in 1.7.0, only the short code at the end of file names is different
+
 ## 1.7.0
 
 - **Save…** and **Save all…** write variations as MIDI files, for DAWs that do not accept dragged files
