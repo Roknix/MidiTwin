@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    # A Mac, because playback needs a sound output and WebKit there is closest to Safari
+    runs-on: macos-latest
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -31,9 +32,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:web
-      - run: npx playwright install --with-deps chromium firefox webkit
-      # Browsers only play if there is a sound card, this one is virtual
-      - run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=virtual && pactl set-default-sink virtual
+      - run: npx playwright install chromium firefox webkit
       - run: npm run test:web -- chromium firefox webkit
       - uses: actions/upload-artifact@v7
         if: failure()
